@@ -1,7 +1,5 @@
 ## geNomad - Identification of plasmids and viruses from assembled contigs
-## Requires MetaSPAdes assembly (metaspades=true)
-## Classifies contigs as chromosomal, plasmid, or viral using a hybrid
-## marker-based + neural network approach
+## Classifies contigs as chromosomal, plasmid, or viral using a hybrid marker-based + neural network approach
 
 ## Download geNomad database
 rule dl_genomad_db:
@@ -12,7 +10,7 @@ rule dl_genomad_db:
     container:
         get_container("genomad")
     params:
-        db_dir = DB_dir + "/genomad"
+        db_dir   = DB_dir + "/genomad/genomad_db",
     resources:
         mem_mb = get_mem("dl_genomad_db"), #16GB
         runtime = 480,
