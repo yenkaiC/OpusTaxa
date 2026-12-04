@@ -124,6 +124,9 @@ rule all:
         # Sylph viral profiling
         expand(sylph_dir + "/viral/{sample}_viral_taxprof.tsv", sample=SAMPLES) if run_sylph_viral else [],
         sylph_dir + "/table/sylph_viral_merged_abundance.tsv" if run_sylph_viral else [],
+        # Sylph strain-level profiling (StrainSpy)
+        expand(sylph_dir + "/strain/{sample}_strain_query.tsv", sample=SAMPLES) if run_sylph_strain else [],
+        sylph_dir + "/table/sylph_strain_cani.tsv" if run_sylph_strain else [],
         
 ## Collate the per-sample skip markers written by Workflow/scripts/guards.sh
 ## into one table, so it is obvious afterwards which zero columns mean
@@ -151,3 +154,4 @@ print(f"  Prodigal-GV: {run_prodigalgv}")
 #print(f"  geNomad: {run_genomad}")
 print(f"  Sylph: {run_sylph}")
 print(f"  Sylph viral: {run_sylph_viral}")
+print(f"  Sylph viral: {run_sylph_strain}")

@@ -103,6 +103,9 @@ params:
                                      # tiered search: ChocoPhlAn pangenomes first, DIAMOND on the remainder. Slower
                                      # per read but usually far cheaper overall, and required for species-stratified output.
 
+  sylph_strain:
+    read_seq_id: 99.9          # sylph --read-seq-id; sequence identity (%) of the reads. Only applies with -u.
+
   # AntiSMASH
   antismash:
     taxon: "bacteria"          # bacteria or fungi
