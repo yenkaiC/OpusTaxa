@@ -167,7 +167,8 @@ rule humann:
         gf_dir  = humann_dir + "/genefamilies",
         pa_dir  = humann_dir + "/pathabundance",
         pc_dir  = humann_dir + "/pathcoverage",
-        memory_use = get_param("humann", "memory_use", "minimum")
+        memory_use = get_param("humann", "memory_use", "minimum"),
+        diamond_opts = get_param("humann", "diamond_options", "--top 1 --outfmt 6")
     threads: get_threads("humann")
     resources:
         mem_mb = get_mem("humann"), #64G
@@ -188,6 +189,7 @@ rule humann:
             --bypass-nucleotide-search \
             --protein-database {params.protdb} \
             --threads {threads} \
+            --diamond-options "{params.diamond_opts}" \
             --memory-use {params.memory_use} > {log} 2>&1
         
         for kind in genefamilies pathabundance pathcoverage; do

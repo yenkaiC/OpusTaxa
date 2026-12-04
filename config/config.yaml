@@ -94,10 +94,8 @@ params:
     min_reads: 100             # below this at the target level, skip Bracken
 
   humann:
-    memory_use: "minimum"      # HUMAnN --memory-use. "maximum" keeps every
-                               # alignment hit and every unaligned read's
-                               # sequence in RAM, which scales with library
-                               # depth and OOMs the deepest samples.
+    memory_use: "minimum"      # HUMAnN --memory-use. "maximum" keeps every alignment hit and every unaligned read's sequence in RAM, which scales with library depth and OOMs the deepest samples.
+    diamond_options: "--top 1 --outfmt 6 -b 1"
 
   # AntiSMASH
   antismash:
