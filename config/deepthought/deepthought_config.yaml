@@ -1,0 +1,40 @@
+# ============================================================================
+# Snakemake SLURM profile — Flinders DeepThought (RHEL 10, Apptainer)
+# ============================================================================
+#
+# Usage:
+#   snakemake --workflow-profile config/deepthought
+#
+# Before first use, set your SLURM account (see docs/deepthought.md):
+#   sacctmgr show assoc user=$USER format=account,partition,qos -p
+# ============================================================================
+
+executor: slurm
+jobs: 20                  # DeepThought has 8 shared compute nodes, so keep this modest
+use-apptainer: true
+use-conda: false
+latency-wait: 120
+restart-times: 1
+rerun-incomplete: true
+
+# ~/scratch -> /cluster/scratch/<FAN>; bind both so either path works inside containers
+apptainer-args: "-B /home/hpc -B /cluster --pwd $(pwd)"
+
+# SLURM defaults
+default-resources:
+  - "slurm_account=<your_account>"   # e.g. cmph-mog / cmph-hdr: replace with yours
+  - "slurm_partition=short"          # 1-day limit
+  - "mem_mb=32000"
+  - "runtime=480"
+  - "disk_mb=0"
+
+# Long-running jobs → general (7-day limit). Anything over 1440 min must not use 'short'.
+set-resources:
+  - "remove_human_reads:jobs=10"
+  - "metaspades:slurm_partition=general"
+  - "metaspades:runtime=2880"
+  - "humann:slurm_partition=general"
+  - "humann:runtime=2880"
+  - "antismash_contigs:slurm_partition=general"
+  - "antismash_contigs:runtime=2880"
+  #- "rgi:slurm_partition=general"
