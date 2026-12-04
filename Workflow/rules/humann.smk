@@ -7,6 +7,23 @@
 #   wget https://g-227ca.190ebd.75bc.data.globus.org/humann_data/uniprot/uniref_annotated/uniref90_annotated_v201901b_full.tar.gz
 #   wget https://g-227ca.190ebd.75bc.data.globus.org/humann_data/full_mapping_v201901b.tar.gz
 
+def humann_search_args():
+    """HUMAnN search strategy.
+
+    Default (False) is HUMAnN's standard tiered search: nucleotide mapping
+    against ChocoPhlAn pangenomes first, translated search on the remainder.
+    This is usually cheaper overall for human microbiome samples and is what
+    produces species-stratified output.
+
+    Set bypass_nucleotide_search: true to send every read straight to DIAMOND.
+    Faster per read, but the whole library goes to translated search and the
+    results cannot be stratified by species.
+    """
+    bypass = str(get_param("humann", "bypass_nucleotide_search", False)).lower()
+    if bypass in ("true", "1", "yes"):
+        return "--bypass-nucleotide-search"
+    return "--nucleotide-database " + humannDB_dir + "/chocophlan"
+
 rule dl_humann_chocophlan:
     output:
         checkpoint = humannDB_dir + "/.chocophlan_download_complete"
@@ -168,7 +185,8 @@ rule humann:
         pa_dir  = humann_dir + "/pathabundance",
         pc_dir  = humann_dir + "/pathcoverage",
         memory_use = get_param("humann", "memory_use", "minimum"),
-        diamond_opts = get_param("humann", "diamond_options", "--top 1 --outfmt 6")
+        diamond_opts = get_param("humann", "diamond_options", "--top 1 --outfmt 6"),
+        search_args = humann_search_args()
     threads: get_threads("humann")
     resources:
         mem_mb = get_mem("humann"), #64G
@@ -186,7 +204,7 @@ rule humann:
             --input {input.r1} \
             --output {params.outdir} \
             --taxonomic-profile {input.profile} \
-            --bypass-nucleotide-search \
+            {params.search_args} \
             --protein-database {params.protdb} \
             --threads {threads} \
             --diamond-options "{params.diamond_opts}" \
