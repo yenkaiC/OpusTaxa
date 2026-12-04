@@ -98,7 +98,7 @@ params:
 
   humann:
     memory_use: "minimum"      # HUMAnN --memory-use. "maximum" keeps every alignment hit and every unaligned read's sequence in RAM, which scales with library depth and OOMs the deepest samples.
-    diamond_options: "--top 1 --outfmt 6 -b 1"
+    diamond_options: "--top 1 --outfmt 6"
     bypass_nucleotide_search: false  # true = translated search only. false = HUMAnN's standard
                                      # tiered search: ChocoPhlAn pangenomes first, DIAMOND on the remainder. Slower
                                      # per read but usually far cheaper overall, and required for species-stratified output.
