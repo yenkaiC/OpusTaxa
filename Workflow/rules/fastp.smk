@@ -15,7 +15,14 @@ rule fastp_trim:
         mem_mb = get_mem("fastp_trim"), #32GB
         runtime = 480 # 8 hours
     priority: 50
+    params:
+        min_len = get_param("fastp", "length_required", 25)
     log:
         log_dir + "/fastp/{sample}.log"
     shell:
-        "fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} -w {threads} 2> {log}"
+        """
+        fastp -i {input.r1} -I {input.r2} \
+            -o {output.r1} -O {output.r2} \
+            -w {threads} \
+            --length_required {params.min_len} 2> {log}
+        """

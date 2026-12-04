@@ -87,7 +87,10 @@ mb_per_thread: 4000
 # Tool parameters — edit these to customise tool behaviour
 # ==============================================================================
 params:
-    # Bracken
+  fastp:
+    length_required: 25        # must exceed Nonpareil's default k=24, or a single short read aborts nonpareil_run
+  
+  # Bracken
   bracken:
     read_length: 150           # -r, sequencing read length
     level: "S"                 # -l, S=species, G=genus, F=family
