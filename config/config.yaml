@@ -45,6 +45,7 @@ prodigal_gv: false
 genomad: false
 sylph: false
 sylph_viral: false
+sylph_strain: false
 
 # Thread allocations for each tool (users can customize these)
 threads:
@@ -136,6 +137,14 @@ sylph_viral_db_name: "uhgv_c100_dbv1.syldb"
 sylph_viral_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/uhgv_c100_dbv1.syldb"
 sylph_viral_c: 100
 sylph_viral_tax_name: "UHGV_default"
+# Strain-level sylph (StrainSpy): GTDB r220 dereplicated at 99% ANI.
+# Zenodo 10.5281/zenodo.21796878 - verify the URLs and md5s against the record.
+sylph_strain_db_name: "gtdb_ordered_99.syldb"
+sylph_strain_db_url: "https://zenodo.org/records/21796878/files/gtdb_ordered_99.syldb?download=1"
+sylph_strain_db_md5: "1b7e3a13b93158374959b31d2ca39c1e"
+sylph_strain_tax_name: "sylph_DB_taxonomy_99.tsv"
+sylph_strain_tax_url: "https://zenodo.org/records/21796878/files/sylph_DB_taxonomy_99.tsv?download=1"
+sylph_strain_tax_md5: "878e5e4b607aa666e0399ebf8c42d059"
 
 # ============================================================================
 # Container Configuration for Singularity (E.g. Pawsey Setonix)
