@@ -426,3 +426,164 @@ rule sylph_merge_viral:
             echo "No usable .sylphmpa files; wrote an empty table" > {log}
         fi
         """
+
+
+## ──────────────────────────────────────────────────────────────────────────────
+## Strain-level Sylph (StrainSpy)
+## ──────────────────────────────────────────────────────────────────────────────
+## `sylph query` against a GTDB r220 database dereplicated at 99% ANI
+## (235,601 genomes) rather than the usual species-representative set, which
+## retains within-species diversity and yields per-genome containment ANI
+## suitable for strain-level association testing with StrainSpy (an R package).
+##
+## Database: Mallawaarachchi & Tonkin-Hill, Zenodo 10.5281/zenodo.21796878
+## Method:   https://github.com/gtonkinhill/strainspy
+##
+## The database is built at -c 200, the same subsampling rate sylph_sketch
+## already uses, so the existing sketches are reused directly - no separate
+## sketching pass is needed (unlike the viral c=100 database).
+
+run_sylph_strain = str(config.get("sylph_strain", False)).lower() not in ("false", "0", "no")
+
+SYLPH_STRAIN_DB_NAME = config.get("sylph_strain_db_name", "gtdb_ordered_99.syldb")
+SYLPH_STRAIN_DB_URL  = config.get(
+    "sylph_strain_db_url",
+    "https://zenodo.org/records/21796878/files/gtdb_ordered_99.syldb?download=1")
+SYLPH_STRAIN_DB_MD5  = config.get("sylph_strain_db_md5", "1b7e3a13b93158374959b31d2ca39c1e")
+
+SYLPH_STRAIN_TAX_NAME = config.get("sylph_strain_tax_name", "sylph_DB_taxonomy_99.tsv")
+SYLPH_STRAIN_TAX_URL  = config.get(
+    "sylph_strain_tax_url",
+    "https://zenodo.org/records/21796878/files/sylph_DB_taxonomy_99.tsv?download=1")
+SYLPH_STRAIN_TAX_MD5  = config.get("sylph_strain_tax_md5", "878e5e4b607aa666e0399ebf8c42d059")
+
+
+## Download the 99% ANI database and its taxonomy table (~28.6 GB + 33 MB).
+## Both are checksummed: a truncated 28 GB download that looks fine is the
+## failure mode that cost us three weeks on the antiSMASH databases.
+rule dl_sylph_strain_DB:
+    output:
+        db  = sylphDB_dir + "/" + SYLPH_STRAIN_DB_NAME,
+        tax = sylphDB_dir + "/" + SYLPH_STRAIN_TAX_NAME
+    conda:
+        workflow.basedir + "/Workflow/envs/sylph.yaml"
+    container:
+        get_container("sylph")
+    params:
+        db_dir  = sylphDB_dir,
+        db_url  = SYLPH_STRAIN_DB_URL,
+        db_md5  = SYLPH_STRAIN_DB_MD5,
+        tax_url = SYLPH_STRAIN_TAX_URL,
+        tax_md5 = SYLPH_STRAIN_TAX_MD5
+    resources:
+        mem_mb = get_mem("dl_sylph_strain_DB"),
+        runtime = 720,
+        db_download = 1
+    threads: 4
+    log:
+        log_dir + "/sylph/strain_database_dl.log"
+    shell:
+        """
+        mkdir -p {params.db_dir}
+        mkdir -p $(dirname {log})
+
+        fetch_and_check () {{
+            target="$1"; url="$2"; want="$3"
+            if [ -f "$target" ]; then
+                got=$(md5sum "$target" | cut -d' ' -f1)
+                if [ "$got" = "$want" ]; then
+                    echo "$(basename $target) already present and checksum matches" >> {log}
+                    return 0
+                fi
+                echo "$(basename $target) present but checksum mismatch; re-downloading" >> {log}
+                rm -f "$target"
+            fi
+            wget -O "$target" "$url" 2>> {log}
+            got=$(md5sum "$target" | cut -d' ' -f1)
+            if [ "$got" != "$want" ]; then
+                echo "ERROR: checksum mismatch for $(basename $target): expected $want, got $got" >> {log}
+                rm -f "$target"
+                exit 1
+            fi
+            echo "$(basename $target) downloaded, checksum verified" >> {log}
+        }}
+
+        fetch_and_check {output.db}  "{params.db_url}"  {params.db_md5}
+        fetch_and_check {output.tax} "{params.tax_url}" {params.tax_md5}
+        """
+
+
+## Per-sample strain-level query. Parameters follow the StrainSpy method:
+##   sylph query <db> -u --read-seq-id 99.9 -t <threads>
+## -u (--estimate-unknown) scales abundance by the estimated unknown fraction;
+## --read-seq-id tells sylph the read sequence identity and only applies with -u.
+rule sylph_strain_query:
+    input:
+        sketch = sylph_dir + "/sketches/{sample}.paired.sylsp",
+        db     = ancient(sylphDB_dir + "/" + SYLPH_STRAIN_DB_NAME)
+    output:
+        query = sylph_dir + "/strain/{sample}_strain_query.tsv"
+    wildcard_constraints:
+        sample = r"[^/]+"
+    conda:
+        workflow.basedir + "/Workflow/envs/sylph.yaml"
+    container:
+        get_container("sylph")
+    params:
+        seq_id = get_param("sylph_strain", "read_seq_id", 99.9)
+    threads: get_threads("sylph")
+    resources:
+        mem_mb = get_mem("sylph_strain_query"),
+        runtime = 480
+    log:
+        log_dir + "/sylph/{sample}_strain_query.log"
+    shell:
+        """
+        mkdir -p $(dirname {output.query})
+        mkdir -p $(dirname {log})
+        sylph query \
+            {input.db} \
+            {input.sketch} \
+            -u \
+            --read-seq-id {params.seq_id} \
+            -t {threads} \
+            -o {output.query} 2> {log}
+        """
+
+
+## Concatenate the per-sample cANI tables into one long-format table.
+## StrainSpy reads the per-sample files directly; this is a convenience for
+## anything else downstream, and keeps one artefact per analysis.
+rule sylph_strain_merge:
+    input:
+        queries = expand(sylph_dir + "/strain/{sample}_strain_query.tsv", sample=SAMPLES)
+    output:
+        merged = sylph_dir + "/table/sylph_strain_cani.tsv"
+    resources:
+        mem_mb = get_mem("sylph_strain_merge"),
+        runtime = 60
+    threads: 2
+    log:
+        log_dir + "/sylph/strain_merge.log"
+    shell:
+        """
+        mkdir -p $(dirname {output.merged})
+        mkdir -p $(dirname {log})
+
+        header_written=0
+        : > {output.merged}
+        for f in {input.queries}; do
+            if [ ! -s "$f" ]; then
+                echo "WARNING: $f is empty, skipping" >> {log}
+                continue
+            fi
+            if [ "$header_written" -eq 0 ]; then
+                head -1 "$f" > {output.merged}
+                header_written=1
+            fi
+            tail -n +2 "$f" >> {output.merged}
+        done
+
+        rows=$(( $(wc -l < {output.merged}) - 1 ))
+        echo "Merged $(echo {input.queries} | wc -w) sample(s); $rows genome hit(s) total" >> {log}
+        """

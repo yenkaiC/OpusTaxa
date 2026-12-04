@@ -158,6 +158,9 @@ DEFAULT_MEM_MB = {
     "sylph_merge": 20000,
     "sylph_merge_ani": 20000,
     "sylph_merge_viral": 20000,
+    "dl_sylph_strain_DB": 8000,
+    "sylph_strain_query": 64000,
+    "sylph_strain_merge": 12000,
     # Assembly and downstream
     "metaspades": 180000,
     "prodigal_gv": 40000,
