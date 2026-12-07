@@ -21,7 +21,7 @@ OpusTaxa has built‑in integration with the Sequence Read Archive (SRA) API, wh
     - [Metaphylan](https://github.com/biobakery/MetaPhlAn)
     - [SingleM](https://wwood.github.io/singlem/)
     - [Kraken2](https://github.com/DerrickWood/kraken2) and [Bracken](https://github.com/jenniferlu717/Bracken)
-    - [Sylph](https://sylph-docs.github.io/) Also with **Average Nucleotide Identity (ANI)** and **sylph viral**(ideally prepped for viral capture)
+    - [Sylph](https://sylph-docs.github.io/) Also with **Average Nucleotide Identity (ANI)**, **sylph viral**, and **sylph strain**.
 6. **Metagenomic Assembly** with [MetaSPAdes](https://github.com/ablab/spades)
 7. **Gene Prediction** with [Prodigal-GV](https://github.com/apcamargo/prodigal-gv)
     - Gene/protein prediction on assembled contigs
