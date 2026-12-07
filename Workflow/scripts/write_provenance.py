@@ -106,7 +106,8 @@ def dir_has_content(path):
 # -- OpusTaxa's own version --------------------------------------------------
 
 def opustaxa_version(repo):
-    """Prefer the git description; fall back to CITATION.cff."""
+    """Record what actually ran: the git description is authoritative, since
+    CITATION.cff is maintained by hand and goes stale between releases."""
     described = run_quietly(
         ["git", "describe", "--tags", "--always", "--dirty"], cwd=repo)
     commit = run_quietly(["git", "rev-parse", "HEAD"], cwd=repo)
@@ -125,11 +126,19 @@ def opustaxa_version(repo):
         except OSError:
             pass
 
+    version = described or cff_version or "unknown"
+    note = ""
+    if described and cff_version:
+        tagged = described.lstrip("v").split("-")[0]
+        if tagged != cff_version:
+            note = (f"  <-- CITATION.cff says {cff_version}; "
+                    f"nearest tag is {described.split('-')[0]}. Bump CITATION.cff.")
     return {
-        "version": cff_version or described or "unknown",
+        "version": version + note,
         "git_describe": described or "not a git checkout",
         "commit": commit or "unknown",
         "branch": branch or "unknown",
+        "citation_cff": cff_version or "not recorded",
     }
 
 
@@ -323,6 +332,7 @@ def build(repo, output, db_dir, enabled, declared, containers, settings,
     add("")
     add(f"  OpusTaxa version   : {version['version']}")
     add(f"  Git describe       : {version['git_describe']}")
+    add(f"  CITATION.cff       : {version['citation_cff']}")
     add(f"  Git commit         : {version['commit']}")
     add(f"  Git branch         : {version['branch']}")
     add(f"  Written            : {now.strftime('%Y-%m-%d %H:%M:%S %Z')}")
