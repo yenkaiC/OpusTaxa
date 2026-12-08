@@ -37,10 +37,11 @@ Database/
 ├── humann/                 # HUMAnN (~52 GB)
 ├── card/                   # RGI / CARD (~16 GB)
 ├── antismash/              # antiSMASH (~9 GB)
-└── sylph/                  # Sylph (~25 GB)
+├── genomad/                # geNomad (~1 GB download)
+└── sylph/                  # Sylph (~25 GB; ~29 GB more with sylph_strain)
 ```
 
-With every module enabled that is roughly 140 GB, so most people want it somewhere other than their home directory.
+With every module enabled that is roughly 170 GB, so most people want it somewhere other than their home directory.
 
 ### Set it in the config file
 
@@ -87,6 +88,7 @@ snakemake --use-conda --cores 1 --config databaseDirectory=/path/to/shared_DB \
 | antiSMASH | `antismash_download_databases` |
 | geNomad | `dl_genomad_db` |
 | Sylph | `dl_sylph_DB`, `dl_sylph_tax`, `dl_sylph_viral_DB` |
+| Sylph strain | `dl_sylph_strain_DB` |
 
 ### If you use containers
 
@@ -109,7 +111,9 @@ metaspades: false
 humann: false
 rgi: false
 antismash: false
+genomad: false
 sylph: false
+sylph_strain: false
 environmental: false
 ```
 
@@ -122,7 +126,7 @@ snakemake --use-conda --cores 16 \
 
 fastp, NoHuman, FastQC and MultiQC always run — they are the preprocessing backbone, and everything else depends on their output. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
 
-Some modules depend on others. Anything contig-based (RGI, antiSMASH, Prodigal-gv, geNomad) needs `metaspades=true`, and Bracken comes with `kraken2=true`.
+Some modules depend on others. Anything contig-based (RGI, antiSMASH, Prodigal-gv, [geNomad](genomad.md)) needs `metaspades=true`, [StrainPhlAn](strainphlan.md) needs `metaphlan=true`, and Bracken comes with `kraken2=true`.
 
 
 ## Threads
