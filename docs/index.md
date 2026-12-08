@@ -115,7 +115,7 @@ Run Snakemake from the login node inside a `screen` or `tmux` session so it keep
 | Resistance gene identification | RGI (CARD) | Off |
 | Biosynthetic gene clusters | antiSMASH | Off |
 | Microbial load prediction | MLP | Off |
-| Strain-level analysis | StrainPhlAn | Off |
+| Strain-level analysis | [StrainPhlAn](strainphlan.md) | Off |
 
 ---
 
@@ -183,4 +183,5 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [What is Metagenomics?](what-is-metagenomics.md)
 - [What is Snakemake?](snakemake.md)
 - [Taxonomic Classification in OpusTaxa](taxonomic-classification.md)
+- [Strain-level analysis with StrainPhlAn](strainphlan.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)
