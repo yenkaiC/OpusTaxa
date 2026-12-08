@@ -226,4 +226,4 @@ containers:
   nonpareil: "oras://quay.io/yenkai_chen_id/opustaxa_nonpareil:0.0.2"
   sylph: "oras://quay.io/yenkai_chen_id/opustaxa_sylph:0.0.2"
   genomad:    "oras://quay.io/yenkai_chen_id/opustaxa_genomad:0.0.5"
-  qc_report:  "oras://quay.io/yenkai_chen_id/opustaxa_qc_report:0.0.5"
+  qc_report:  "oras://quay.io/yenkai_chen_id/opustaxa_qc_report:0.0.6"
