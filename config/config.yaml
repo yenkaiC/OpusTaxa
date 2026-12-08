@@ -14,7 +14,6 @@ humannDirectory: Data/HUMAnN
 mlpDirectory: Data/MLP
 rgiDirectory: Data/RGI
 antismashDirectory: Data/AntiSMASH
-hecatombDirectory: Data/Hecatomb
 logDirectory: logs
 slurmLogDirectory: logs/slurm
 strainphlanDirectory: "Data/StrainPhlAn"
@@ -41,7 +40,6 @@ rgi: false
 antismash: false
 strainphlan: false
 strainphlan_species: []
-hecatomb_run: false
 prodigal_gv: false
 genomad: false
 sylph: false

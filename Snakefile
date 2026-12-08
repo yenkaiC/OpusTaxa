@@ -1,5 +1,4 @@
 configfile: os.path.join("config","config.yaml")
-configfile: os.path.join("config","hecatomb","config.yaml")
 
 ## Load rules
 
@@ -20,7 +19,6 @@ include: workflow.basedir + "/Workflow/rules/antismash.smk"
 include: workflow.basedir + "/Workflow/rules/strainphlan.smk"
 include: workflow.basedir + "/Workflow/rules/prodigal_gv.smk"
 include: workflow.basedir + "/Workflow/rules/genomad.smk"
-include: workflow.basedir + "/Workflow/rules/hecatomb.smk"
 include: workflow.basedir + "/Workflow/rules/sylph.smk"
 include: workflow.basedir + "/Workflow/rules/provenance.smk"
 include: workflow.basedir + "/Workflow/rules/qc_report.smk"
@@ -118,9 +116,6 @@ rule all:
         genomad_dir + "/table/genomad_plasmid_summary.tsv" if run_genomad else [],
         genomad_dir + "/table/genomad_virus_summary.tsv"   if run_genomad else [], 
         
-        # Hecatomb
-        expand(os.path.join(hecatomb_dir, "{sample}.hecatomb.tsv"), sample=SAMPLES) if run_hecatomb else [],
-
         # Sylph taxonomic profiling
         expand(sylph_dir + "/{sample}_taxprof.tsv", sample=SAMPLES) if run_sylph else [],
         sylph_dir + "/table/sylph_merged_abundance.tsv" if run_sylph else [],
@@ -154,7 +149,6 @@ print(f"  MLP: {run_mlp}")
 print(f"  RGI: {run_rgi}")
 print(f"  AntiSMASH: {run_antismash}")
 print(f"  Prodigal-GV: {run_prodigalgv}")
-#print(f"  Hecatomb: {run_hecatomb}")
 print(f"  geNomad: {run_genomad}")
 print(f"  Sylph: {run_sylph}")
 print(f"  Sylph viral: {run_sylph_viral}")
