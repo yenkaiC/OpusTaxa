@@ -23,12 +23,16 @@ include: workflow.basedir + "/Workflow/rules/genomad.smk"
 include: workflow.basedir + "/Workflow/rules/hecatomb.smk"
 include: workflow.basedir + "/Workflow/rules/sylph.smk"
 include: workflow.basedir + "/Workflow/rules/provenance.smk"
+include: workflow.basedir + "/Workflow/rules/qc_report.smk"
 
 ## Define Outputs
 rule all:
     input:
         # Provenance: tool and database versions used by this run
         versions_file,
+
+        # Per-sample QC report (PDF + TSVs)
+        qc_report_dir + "/OpusTaxa_QC_report.pdf" if run_qc_report else [],
         
         # Data processing and QC
         expand(reads_dir + "/{sample}_R1_001.fastq.gz", sample=SAMPLES),

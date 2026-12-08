@@ -23,6 +23,7 @@ genomadDirectory: "Data/geNomad"
 sylphDirectory: "Data/Sylph"
 skipReportDirectory: Reports/Skipped
 versionsFile: Data/opustaxa_versions.txt
+qcReportDirectory: Reports/QC_Report
 
 # Flags
 test_mode: false
@@ -46,6 +47,7 @@ genomad: false
 sylph: false
 sylph_viral: false
 sylph_strain: false
+qc_report: true          # per-sample QC report (PDF + TSV) at the end of every run
 
 # Thread allocations for each tool (users can customize these)
 threads:
@@ -127,6 +129,57 @@ params:
     min_number_genes: 1        # --min-number-genes, minimum genes to classify as plasmid/virus
 
 
+# --- QC report settings (all optional; anything left out uses the default) ---
+qc_report_settings:
+  primary_profiler: auto       # auto | metaphlan | sylph | kraken2 | singlem
+  min_abundance_pct: 0.01      # taxa below this % are not counted for richness
+
+  # Optional TSV listing controls: two columns, sample<TAB>type
+  # type = sample | negative | positive. Samples not listed are matched by name
+  # (negative_control_regex / positive_control_regex) and reported as
+  # "possible negative" / "possible positive"; set a regex to "" to turn this off.
+  sample_types: ""
+  # negative_control_regex: "(?i)(^|[_\\-.])(blank|neg|ntc|empty)([_\\-.\\d]|$)"
+  # positive_control_regex: "(?i)(^|[_\\-.])(pos|mock|standard)([_\\-.\\d]|$)"
+
+  # Reagent-contaminant ("kitome") check. Off by default when environmental: true,
+  # because genera such as Bradyrhizobium or Methylobacterium are real soil/water taxa.
+  # kitome_check: true
+  # kitome_genera: [Ralstonia, Bradyrhizobium, Burkholderia, Delftia, ...]
+
+  # Controls
+  negative_reads_warn_fraction: 0.10   # WARN a negative with >10% of median sample reads
+  min_fold_over_negative: 10           # WARN a sample with <10x the reads of the largest negative
+  negative_similarity_warn: 0.5        # WARN a sample >=50% similar (1 - BC) to a negative
+  potential_blank_fraction: 0.05       # WARN a sample with <5% of the batch median reads
+
+  # Batch outliers (robust z-score, median/MAD)
+  outlier_check: true
+  outlier_mad_z: 3.5
+  outlier_min_samples: 8
+
+  assembly_min_contig_len: 500
+  max_samples_bar_plot: 60     # above this, figures show distributions instead of per-sample bars
+
+  # PASS / WARN / FAIL limits. Use warn_below / fail_below / warn_above / fail_above.
+  # Generic keys (species_richness, unclassified_pct) apply to every profiler;
+  # a profiler-specific key (e.g. metaphlan_species_richness) overrides them.
+  thresholds:
+    raw_read_pairs:           {fail_below: 100000}
+    final_read_pairs:         {warn_below: 1000000, fail_below: 100000}   # reads left for analysis
+    fastp_reads_passed_pct:   {warn_below: 80, fail_below: 50}
+    clean_q30_pct:            {warn_below: 80, fail_below: 70}
+    duplication_pct:          {warn_above: 30}
+    host_pct:                 {warn_above: 90}       # raise for biopsies / swabs
+    spf_pct:                  {warn_below: 30}
+    species_richness:         {warn_below: 10, fail_below: 1}
+    kraken2_unclassified_pct: {warn_above: 50}
+    metaphlan_unclassified_pct: {warn_above: 80}
+    kitome_pct:               {warn_above: 10}
+    bc_max:                   {warn_above: 0.6}
+    asm_n50:                  {warn_below: 1000}
+    nonpareil_coverage_pct:   {warn_below: 50}       # not applied when environmental: true
+
 ## Utilise customised database
 metaphlan_index: "mpa_vJan25_CHOCOPhlAnSGB_202503"   # override with your DB's basename
 
@@ -172,4 +225,5 @@ containers:
   prodigal_gv: "oras://quay.io/yenkai_chen_id/opustaxa_prodigal_gv:0.0.1"
   nonpareil: "oras://quay.io/yenkai_chen_id/opustaxa_nonpareil:0.0.2"
   sylph: "oras://quay.io/yenkai_chen_id/opustaxa_sylph:0.0.2"
-  genomad: "docker://quay.io/biocontainers/genomad:1.8.0--pyhdfd78af_0"
+  genomad:    "oras://quay.io/yenkai_chen_id/opustaxa_genomad:0.0.5"
+  qc_report:  "oras://quay.io/yenkai_chen_id/opustaxa_qc_report:0.0.5"

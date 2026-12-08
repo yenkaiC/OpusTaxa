@@ -1,0 +1,8 @@
+name: qc_report
+channels:
+    - conda-forge
+dependencies:
+    - python=3.12
+    - pandas=2.2
+    - numpy=2.1
+    - matplotlib-base=3.9
