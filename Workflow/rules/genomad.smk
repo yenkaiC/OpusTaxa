@@ -88,11 +88,12 @@ rule genomad:
             {params.out_dir} \
             {params.db_dir} > {log} 2>&1
 
-        # Rename outputs from contigs_* to <sample>_* for clarity
-        SAMPLE="{wildcards.sample}"
-        cd {params.out_dir}/contigs_summary
-        for f in contigs_*; do
-            mv "$f" "${{SAMPLE}}_${{f#contigs_}}" 2>> {log}
+        # Rename outputs from contigs_* to <sample>_* for clarity.
+        # No `cd`: {log} is a relative path and would stop resolving inside the loop.
+        for f in {params.out_dir}/contigs_summary/contigs_*; do
+            [ -e "$f" ] || continue
+            base=$(basename "$f")
+            mv "$f" "{params.out_dir}/contigs_summary/{wildcards.sample}_${{base#contigs_}}" >> {log} 2>&1
         done
         """
 
