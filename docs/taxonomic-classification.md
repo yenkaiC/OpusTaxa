@@ -63,7 +63,7 @@ OpusTaxa therefore runs several profilers that differ in **both their method and
 | **Organisms** | Bacteria, archaea, viruses, eukaryotes | Bacteria, archaea | Bacteria, archaea, viruses, fungi, protozoa | Bacteria, archaea (+ viruses with UHGV) |
 | **Main strength** | Specificity; links to HUMAnN, StrainPhlAn, MLP | Novel prokaryotic lineages | Broadest coverage; abundance accuracy | Speed; species-level abundance |
 | **Enabled by default** | Yes (primary output) | Yes | No | No |
-| **Config flag** | `metaphlan` | `singlem` | `kraken2` | `sylph`, `sylph_viral` |
+| **Config flag** | `metaphlan` | `singlem` | `kraken2` | `sylph`, `sylph_viral`, `sylph_strain` |
 
 ## MetaPhlAn 4 (primary profiler)
 
@@ -105,7 +105,9 @@ OpusTaxa therefore runs several profilers that differ in **both their method and
 
 **Keep in mind:** The default database covers bacteria and archaea only. Sylph was published after the Ye et al. benchmark and was not evaluated there.
 
-**Outputs:** Per-sample taxonomic profiles and a merged abundance table, plus equivalent viral tables if enabled.
+**Strain level:** `sylph_strain` queries the same sketches against a GTDB database that keeps many genomes per species, giving per-genome ANI for strain-level association testing with StrainSpy. See [Strain-level profiling with Sylph](sylph-strain.md).
+
+**Outputs:** Per-sample taxonomic profiles and a merged abundance table, plus equivalent viral and strain-level tables if enabled.
 
 ## Interpreting Results Across Tools
 

@@ -21,10 +21,12 @@ OpusTaxa has built‑in integration with the Sequence Read Archive (SRA) API, wh
     - [Metaphylan](https://github.com/biobakery/MetaPhlAn)
     - [SingleM](https://wwood.github.io/singlem/)
     - [Kraken2](https://github.com/DerrickWood/kraken2) and [Bracken](https://github.com/jenniferlu717/Bracken)
-    - [Sylph](https://sylph-docs.github.io/) Also with **Average Nucleotide Identity (ANI)**, **sylph viral**, and **sylph strain**.
+    - [Sylph](https://sylph-docs.github.io/) Also with **Average Nucleotide Identity (ANI)**, **sylph viral**, and **sylph strain** ([guide](docs/sylph-strain.md))
+    - Strain-level trees with [StrainPhlAn](https://github.com/biobakery/MetaPhlAn/wiki/StrainPhlAn-4.1) ([guide](docs/strainphlan.md))
 6. **Metagenomic Assembly** with [MetaSPAdes](https://github.com/ablab/spades)
 7. **Gene Prediction** with [Prodigal-GV](https://github.com/apcamargo/prodigal-gv)
     - Gene/protein prediction on assembled contigs
+    - Virus and plasmid identification with [geNomad](https://github.com/apcamargo/genomad) ([guide](docs/genomad.md))
 8. **Functional Profiling** with
     - [HUMAnN 3.9](https://huttenhower.sph.harvard.edu/humannn)
     - [RGI (Resistance Gene Identifier)](https://github.com/arpcard/rgi/tree/master)
@@ -127,11 +129,14 @@ OpusTaxa/
 │   ├── Kraken2/            
 │   │   ├── Table/          # Bracken table (relative-abundance)
 │   ├── Sylph/              
-│   │   ├── Table/          # # Sylph Average Nucleotide, taxonomic profiles
+│   │   ├── Table/          # Sylph ANI and taxonomic profiles (+ viral, strain-level)
+│   ├── StrainPhlAn/        # Strain trees (see docs/strainphlan.md)
 │   ├── HUMAnN/
 │   │   ├── merged/         # Abundance tables of gene-families and pathways (normalised, stratified and unstratified)
 │   ├── MetaSPAdes/         # Metagenome Assemblies
 │   ├── ProdigalGV/         # Predicted proteins, genes and gene annotations
+│   ├── geNomad/            # Viruses and plasmids
+│   │   ├── table/ 
 │   ├── AntiSMASH/          # Biosynthetic Gene Clusters
 │   │   ├── Table/ 
 │   ├── RGI/                # Antibiotic Resistance Genes

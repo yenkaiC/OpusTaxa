@@ -110,12 +110,16 @@ Run Snakemake from the login node inside a `screen` or `tmux` session so it keep
 | Taxonomic profiling | MetaPhlAn 4 | Off |
 | Taxonomic profiling | SingleM | Off |
 | Taxonomic profiling | Kraken2 + Bracken | Off |
+| Taxonomic profiling and ANI | Sylph (+ UHGV viral) | Off |
 | Metagenome assembly | MetaSPAdes | Off |
+| Gene prediction | Prodigal-GV | Off |
+| Virus and plasmid identification | [geNomad](genomad.md) | Off |
 | Functional profiling | HUMAnN 3 | Off |
 | Resistance gene identification | RGI (CARD) | Off |
 | Biosynthetic gene clusters | antiSMASH | Off |
 | Microbial load prediction | MLP | Off |
 | Strain-level analysis | [StrainPhlAn](strainphlan.md) | Off |
+| Strain-level association | [Sylph strain](sylph-strain.md) + StrainSpy | Off |
 
 ---
 
@@ -136,8 +140,11 @@ Data/
 ├── MetaPhlAn/Table/        # Relative abundance table (all samples)
 ├── SingleM/Table/          # OTU tables at multiple taxonomic levels
 ├── Kraken2/Table/          # Bracken species abundance table
+├── Sylph/table/            # Sylph profiles, ANI, viral and strain-level tables
 ├── HUMAnN/merged/          # Gene families and pathway abundances
 ├── MetaSPAdes/             # Assembled contigs
+├── geNomad/table/          # Virus and plasmid summaries
+├── StrainPhlAn/            # Strain trees
 ├── RGI/Table/              # Resistance gene table
 ├── AntiSMASH/Table/        # Biosynthetic gene cluster summary
 └── MLP/                    # Predicted microbial load
@@ -184,4 +191,6 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [What is Snakemake?](snakemake.md)
 - [Taxonomic Classification in OpusTaxa](taxonomic-classification.md)
 - [Strain-level analysis with StrainPhlAn](strainphlan.md)
+- [Strain-level profiling with Sylph](sylph-strain.md)
+- [Viruses and plasmids with geNomad](genomad.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)

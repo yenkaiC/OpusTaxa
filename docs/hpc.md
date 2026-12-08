@@ -126,8 +126,11 @@ snakemake --workflow-profile config/slurm \
 | Taxonomic profiling (SingleM) | `singlem=false` | Off |
 | Taxonomic profiling (Kraken2 + Bracken) | `kraken2=false` | Off |
 | Taxonomic profiling and ANI (Sylph) | `sylph=true` or `sylph_viral` | off|
+| Strain-level ANI for StrainSpy ([Sylph strain](sylph-strain.md)) | `sylph_strain=true` | Off |
+| Strain trees ([StrainPhlAn](strainphlan.md)) | `strainphlan=true` (needs MetaPhlAn) | Off |
 | Metagenome assembly (MetaSPAdes) | `metaspades=true` | Off |
 | Prodigal-gv | `prodigal_gv=true` | Off |
+| Viruses and plasmids ([geNomad](genomad.md)) | `genomad=true` (needs MetaSPAdes) | Off |
 | Functional profiling (HUMAnN 3) | `humann=true` | Off |
 | Resistance genes (RGI / CARD) | `rgi=true` | Off |
 | Biosynthetic gene clusters (antiSMASH) | `antismash=true` | Off |
@@ -142,8 +145,10 @@ snakemake --workflow-profile config/slurm \
 - RGI: ~16.8 GB (As of February 2026 [latest](https://card.mcmaster.ca/download))
 - AntiSMASH: ~ 9.4GB (Version 8.0.4)
 - Sylph: ~24.1 GB (GTDB r232), UHGV (0.4GB) [latest](https://sylph-docs.github.io/pre%E2%80%90built-databases/)
+- Sylph strain: ~28.6 GB (GTDB r220, 99% ANI; [Zenodo](https://doi.org/10.5281/zenodo.21796878))
+- geNomad: ~0.9 GB download (database v1.7)
 
-Databases are **downloaded automatically** on first run (~140 GB total if all modules enabled).
+Databases are **downloaded automatically** on first run (~170 GB total if all modules enabled).
 
 ## Database Downloads
 
