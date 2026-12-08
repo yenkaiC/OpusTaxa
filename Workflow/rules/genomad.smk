@@ -10,7 +10,7 @@ rule dl_genomad_db:
     container:
         get_container("genomad")
     params:
-        db_dir   = DB_dir + "/genomad/genomad_db",
+        db_root  = DB_dir + "/genomad",       # download-database creates genomad_db/ inside this
     resources:
         mem_mb = get_mem("dl_genomad_db"), #16GB
         runtime = 480,
@@ -20,9 +20,9 @@ rule dl_genomad_db:
         log_dir + "/genomad/database_dl.log"
     shell:
         """
-        mkdir -p {params.db_dir}
-        if [ ! -d "{params.db_dir}/genomad_db" ]; then
-            genomad download-database {params.db_dir} > {log} 2>&1
+        mkdir -p {params.db_root}
+        if [ ! -f "{params.db_root}/genomad_db/version.txt" ]; then
+            genomad download-database {params.db_root} > {log} 2>&1
         else
             echo "geNomad database already exists, skipping download" > {log}
         fi
@@ -33,21 +33,21 @@ rule dl_genomad_db:
 rule genomad:
     input:
         contigs  = metaspades_dir + "/{sample}/contigs.fasta",
-        db       = DB_dir + "/genomad/.download_complete"
+        db       = ancient(DB_dir + "/genomad/.download_complete")
     output:
         plasmid_summary  = genomad_dir + "/{sample}/contigs_summary/{sample}_plasmid_summary.tsv",
         virus_summary    = genomad_dir + "/{sample}/contigs_summary/{sample}_virus_summary.tsv",
-        plasmid_fna      = genomad_dir + "/{sample}/contigs_summary/{sample}_plasmids.fna",
-        virus_fna        = genomad_dir + "/{sample}/contigs_summary/{sample}_viruses.fna",
-        plasmid_genes    = genomad_dir + "/{sample}/contigs_summary/{sample}_plasmids_genes.tsv",
-        virus_genes      = genomad_dir + "/{sample}/contigs_summary/{sample}_viruses_genes.tsv",
+        plasmid_fna      = genomad_dir + "/{sample}/contigs_summary/{sample}_plasmid.fna",
+        virus_fna        = genomad_dir + "/{sample}/contigs_summary/{sample}_virus.fna",
+        plasmid_genes    = genomad_dir + "/{sample}/contigs_summary/{sample}_plasmid_genes.tsv",
+        virus_genes      = genomad_dir + "/{sample}/contigs_summary/{sample}_virus_genes.tsv",
         complete         = touch(genomad_dir + "/{sample}/.genomad_complete")
     conda:
         "../envs/genomad.yaml"
     container:
         get_container("genomad")
     params:
-        db_dir   = ancient(DB_dir + "/genomad/.download_complete"),
+        db_dir   = DB_dir + "/genomad/genomad_db",
         out_dir  = genomad_dir + "/{sample}",
         splits   = get_param("genomad", "splits", 8),
         min_score     = get_param("genomad", "min_score", 0.7),
