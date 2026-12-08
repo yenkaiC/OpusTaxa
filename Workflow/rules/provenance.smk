@@ -71,7 +71,6 @@ rule write_provenance:
             "prodigal_gv": run_prodigalgv,
             "genomad": run_genomad,
             "mlp": run_mlp,
-            "hecatomb": run_hecatomb,
         },
         declared = {
             "nohuman":   "HPRC.r2",
