@@ -75,7 +75,7 @@ OpusTaxa therefore runs several profilers that differ in **both their method and
 
 **Keep in mind:** Abundance estimates from marker-based tools can differ from those of whole-genome tools. Where precise quantification matters, cross-check them against Bracken or Sylph.
 
-**Outputs:** Per-sample profiles, merged tables across samples (all ranks and species-only), and alignment files for StrainPhlAn.
+**Outputs:** Per-sample profiles and merged tables across samples (all ranks and species-only). With `strainphlan: true`, MetaPhlAn also keeps each sample's read alignments (`{sample}.sam.bz2`) for StrainPhlAn.
 
 ## SingleM (marker-based check)
 

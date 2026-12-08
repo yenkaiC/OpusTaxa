@@ -32,13 +32,17 @@ rule metaphlan:
         db = ancient(metaphlanDB_dir + "/.download_complete")
     output:
         profile = metaphlan_dir + "/{sample}_profile.txt",
-        bowtie = metaphlan_dir + "/{sample}_bowtie.bz2"
+        bowtie = metaphlan_dir + "/{sample}_bowtie.bz2",
+        # StrainPhlAn needs the full read alignments (SAM), which --mapout does not keep.
+        # Only written when strainphlan: true, as these files are large.
+        **({"sam": metaphlan_dir + "/{sample}.sam.bz2"} if run_strainphlan else {})
     conda:
         workflow.basedir + "/Workflow/envs/metaphlan.yaml"
     container:
         get_container("metaphlan")
     params:
-        db_dir = metaphlanDB_dir
+        db_dir = metaphlanDB_dir,
+        samout = lambda wildcards, output: f"-s {output.sam}" if run_strainphlan else ""
     threads: get_threads("metaphlan")
     log:
         log_dir + "/metaphlan/{sample}.log"
@@ -53,6 +57,7 @@ rule metaphlan:
             --index "{METAPHLAN_INDEX}" \
             --db_dir {params.db_dir} \
             --mapout {output.bowtie} \
+            {params.samout} \
             -o {output.profile} \
             -t rel_ab_w_read_stats 2> {log}
         """
