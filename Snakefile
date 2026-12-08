@@ -75,6 +75,7 @@ rule all:
 
         expand(strainphlan_dir + "/output/{species}/RAxML_bestTree.{species}.StrainPhlAn4.tre",
         species=STRAINPHLAN_SPECIES) if run_strainphlan and STRAINPHLAN_SPECIES else [],
+        strainphlan_dir + "/print_clades_only.tsv" if run_strainphlan else [],
 
         # Kraken2
         expand(kraken2_dir + "/{sample}_report.txt", sample=SAMPLES) if run_kraken2 else [],
