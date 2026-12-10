@@ -105,6 +105,8 @@ OpusTaxa therefore runs several profilers that differ in **both their method and
 
 **Keep in mind:** The default database covers bacteria and archaea only. Sylph was published after the Ye et al. benchmark and was not evaluated there.
 
+**Your own genomes:** Sylph can profile against a database you build from your own reference genomes, such as an isolate collection. See [Building your own Sylph database](sylph-custom-db.md).
+
 **Strain level:** `sylph_strain` queries the same sketches against a GTDB database that keeps many genomes per species, giving per-genome ANI for strain-level association testing with StrainSpy. See [Strain-level profiling with Sylph](sylph-strain.md).
 
 **Outputs:** Per-sample taxonomic profiles and a merged abundance table, plus equivalent viral and strain-level tables if enabled.

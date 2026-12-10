@@ -192,5 +192,6 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [Taxonomic Classification in OpusTaxa](taxonomic-classification.md)
 - [Strain-level analysis with StrainPhlAn](strainphlan.md)
 - [Strain-level profiling with Sylph](sylph-strain.md)
+- [Building your own Sylph database](sylph-custom-db.md)
 - [Viruses and plasmids with geNomad](genomad.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)

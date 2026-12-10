@@ -183,7 +183,7 @@ metaphlan_index: "mpa_vJan25_CHOCOPhlAnSGB_202503"   # override with your DB's b
 
 sylph_db_name: "gtdb-r232-c200-dbv1.syldb"
 sylph_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv1.syldb"
-sylph_tax_name: "GTDB_r232"
+sylph_tax_name: "GTDB_r232"      # or a full path to your own taxonomy table; see docs/sylph-custom-db.md
 sylph_viral_db_name: "uhgv_c100_dbv1.syldb"
 sylph_viral_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/uhgv_c100_dbv1.syldb"
 sylph_viral_c: 100
