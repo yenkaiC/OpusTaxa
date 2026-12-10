@@ -48,10 +48,15 @@ Each row is one reference genome detected in one sample. Main columns:
 | `Sample_file` | The sample (its sketch file) |
 | `Genome_file` | The reference genome matched |
 | `Adjusted_ANI` | Estimated ANI between the strain in your sample and that genome |
-| `True_cov` | Estimated sequencing depth of that genome (reported in place of `Eff_cov` because the query uses `-u`); low values mean a less certain ANI |
+| `Eff_cov` | Estimated sequencing depth of that genome; low values mean a less certain ANI |
+| `ANI_5-95_percentile` | Confidence interval for `Adjusted_ANI`; wide at low coverage |
 | `Containment_ind` | Genome k-mers found in the sample over the genome's total k-mers, written as `found/total` |
 
 The taxonomy table, `Database/sylph/sylph_DB_taxonomy_99.tsv`, links each genome to its species.
+
+## Using your own strain database
+
+To replace the GTDB 99% database with your own, for example many genomes of one species plus your isolates, see [Building a strain database](sylph-custom-db.md#building-a-strain-database).
 
 ## Analysing with StrainSpy
 

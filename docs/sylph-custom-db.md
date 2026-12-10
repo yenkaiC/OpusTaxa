@@ -8,6 +8,14 @@ By default, the Sylph module profiles each sample against GTDB r232: one represe
 
 This page covers building that database from **reference genomes you already have or can download**. Building one from genomes assembled out of your own metagenomes (MAGs) is a separate, much larger workflow and isn't covered here.
 
+You can build two kinds of database, and most steps are shared:
+
+| | Species-level database | Strain database |
+|-|------------------------|-----------------|
+| Used by | The Sylph module (`sylph: true`) | `sylph_strain: true`, for [StrainSpy](sylph-strain.md) |
+| Genomes | About one per species | Many per species |
+| Steps | 1–6 below | 1–5 below, then [Building a strain database](#building-a-strain-database) |
+
 You don't need to change any OpusTaxa code. You build two files outside the pipeline and point `config/config.yaml` at them:
 
 | File | What it is |
@@ -166,6 +174,91 @@ sylph inspect my_db.syldb | head -20   # shows c: 200, k: 31 and the genome list
    ```
 
 If you've already run Sylph with the GTDB database, delete the old `Data/Sylph/*_profile.tsv` and `*_taxprof.tsv` files, or set a new `sylphDirectory`, so Snakemake re-profiles against the new database. The sample sketches are reused.
+
+## Building a strain database
+
+The `sylph_strain` module compares each sample against a database that keeps many genomes per species, and reports how close the strain in the sample is to each one. By default that is GTDB r220 dereplicated at 99% ANI (about 235,000 genomes). You can replace it with your own, for example every good-quality genome of the species you study plus your own isolates.
+
+Steps 1–5 above apply, with the differences below.
+
+### How a strain database is used differently
+
+The strain module runs `sylph query`, not `sylph profile`. The difference shapes how you build the database:
+
+- **Each genome is scored on its own.** `sylph profile` shares k-mers out between similar genomes and keeps the best match. `sylph query` doesn't: every genome gets its own ANI to the sample. If a sample carries *E. coli* K-12, `sylph query` reports K-12 at the highest ANI and other *E. coli* strains at lower values. That ranking of ANI values across strains is what StrainSpy tests.
+- **Near-identical genomes don't distort results, but they add redundancy.** Two genomes at 99.99% ANI give almost the same ANI in every sample. That doubles the number of tests in StrainSpy and makes the database bigger, without telling you anything new.
+- **Genomes of other species aren't needed.** Because each genome is scored on its own, a database of only your species of interest is valid. Relative abundances don't matter here.
+
+### Choosing genomes
+
+- **Cover the diversity of your species.** Include every distinct lineage you care about. A strain that isn't in the database can't be matched; the sample then shows only lower ANI values to its closest relatives.
+- **Be stricter on quality than for a species database.** Contamination in a reference genome adds k-mers that aren't in the sample, which lowers that genome's ANI. At strain level the differences you care about are small (99.5% versus 99.9%), so this bias matters. Use complete or near-complete genomes (for example **≥ 95% complete and ≤ 2% contamination** in CheckM2), and prefer complete assemblies when there's a choice.
+
+### Choosing a dereplication threshold
+
+Dereplicate at a stricter ANI than for a species database (step 3, `-sa` in dRep):
+
+| Threshold | Effect |
+|-----------|--------|
+| 99% | Matches the default `sylph_strain` database. Keeps broad lineages; very close strains are merged |
+| 99.5–99.9% | Keeps finer strain differences. A good range for a single-species database |
+| Above 99.9% | Little to gain: Sylph usually can't tell genomes this similar apart, especially at low coverage |
+
+### Naming the genomes for StrainSpy
+
+The taxonomy table has the same two-column format as in step 4, and StrainSpy's `read_taxonomy()` reads it directly. StrainSpy matches genomes by name, so column 1 must equal the name StrainSpy derives from each genome file:
+
+- It removes the folder and the extension: `genomes/Ecoli_K12.fasta.gz` becomes `Ecoli_K12`.
+- If the name contains an NCBI accession (`GCA_` or `GCF_` followed by numbers and a version), only the accession is kept: `GCF_000005845.2_ASM584v2_genomic.fna.gz` becomes `GCF_000005845.2`.
+- The resulting names must be unique.
+
+The same table also works with `sylph-tax`, so one table serves both.
+
+### Using it in OpusTaxa
+
+1. Copy the database and taxonomy table into `Database/sylph/` (inside your `databaseDirectory`).
+
+2. Get the checksum of each file:
+
+   ```bash
+   md5sum Database/sylph/my_strain_db.syldb Database/sylph/my_strain_taxonomy.tsv
+   ```
+
+3. Edit `config/config.yaml`:
+
+   ```yaml
+   sylph_strain_db_name: "my_strain_db.syldb"
+   sylph_strain_db_md5: "<checksum of my_strain_db.syldb>"
+   sylph_strain_tax_name: "my_strain_taxonomy.tsv"
+   sylph_strain_tax_md5: "<checksum of my_strain_taxonomy.tsv>"
+   ```
+
+   Here both names are file names only, not paths. **Set the checksums.** If Snakemake ever re-runs the download step (for example, because the taxonomy file is missing), that step deletes any file whose checksum doesn't match the config and downloads the GTDB file under your file's name instead. With the right checksums it keeps your files. The `sylph_strain_db_url` and `sylph_strain_tax_url` settings are not used.
+
+4. Lower the memory if your database is small. The query loads the whole database, and the default allowance of 64 GB is sized for the 28.6 GB GTDB database. Allow a few GB more than the size of your `.syldb`:
+
+   ```yaml
+   memory:
+     sylph_strain_query: 8000
+   ```
+
+5. Run:
+
+   ```bash
+   snakemake --workflow-profile config/slurm_singularity --config sylph_strain=true
+   ```
+
+The outputs and StrainSpy steps are the same as in [Strain-level profiling with Sylph](sylph-strain.md). Use your own taxonomy table with `read_taxonomy()`.
+
+### Reading the results
+
+- **ANI near 100% (about 99.9% or higher)** suggests the sample carries that strain, or one very close to it.
+- **Lower values for every genome** of a species suggest a strain that isn't in your database.
+- **Check `Eff_cov`.** At low coverage the ANI estimate is uncertain, and its confidence interval (`ANI_5-95_percentile`) is wide. Strains whose intervals overlap can't be told apart in that sample.
+
+### Your database replaces the default
+
+OpusTaxa queries one strain database, so with your own database set, species outside it are not analysed. `sylph query` can take several databases at once, so querying both yours and the GTDB 99% database in one run would need only a small change to the `sylph_strain_query` rule.
 
 ## Things to know
 
