@@ -181,7 +181,17 @@ snakemake --use-conda --cores 1 \
 # Resistome / BGC
 snakemake --use-conda --cores 1 --until dl_card_DB
 snakemake --use-conda --cores 1 --until antismash_download_databases
+
+# Sylph, geNomad
+snakemake --use-conda --cores 1 --until dl_sylph_DB dl_sylph_tax   # add dl_sylph_viral_DB / dl_sylph_strain_DB if used
+snakemake --use-conda --cores 1 --until dl_genomad_db
+
+# Custom depletion (host_removal: custom, instead of dl_noHuman_DB)
+snakemake --use-conda --cores 1 --config host_removal=custom \
+    --until dl_deacon_index dl_depletion_genome
 ```
+
+If you run with a SLURM profile, add `--executor local` to these commands so the downloads run on the login node rather than being submitted as jobs.
 
 ## Singularity / Apptainer Containers
 

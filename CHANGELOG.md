@@ -4,7 +4,9 @@ All notable changes to OpusTaxa are recorded here. Full release notes are on the
 
 Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusTaxa, tool and database versions used.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-11
+
+Includes everything listed under 0.6.1 below.
 
 ### Added
 - **`start_from`: run from reads or assemblies kept from an earlier run**, so raw FASTQs do not have to be stored. Values: `raw` (default), `trimmed`, `host_removed`, `assembly`. Each reads from that stage's usual folder (`Data/FastP`, `Data/NoHuman`, `Data/MetaSPAdes`) unless `inputFastQDirectory` or the new `inputContigsDirectory` is set.
@@ -22,6 +24,13 @@ Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusT
 
 ### Changed
 - `opustaxa_versions.txt` now lists fastp and FastQC/MultiQC under "Modules enabled", and as not run when the run started after them.
+- **Bracken** pinned to 3.1 (Kraken2 container `0.0.7`).
+- HPC guides (`hpc.md`, `phoenix.md`, `custom_depletion.md`) now list every download step to run on the login node when compute nodes are offline, including Sylph, geNomad and custom depletion.
+- `LICENSE` now covers Deacon, the NCBI Datasets CLI, Deacon's prebuilt human and mouse indexes, NCBI genome downloads and the bundled phiX174 sequence.
+- `CITATION.cff` updated to 0.7.0.
+
+### Fixed
+- The offline-download command in `docs/custom_depletion.md` used the SLURM profile without `--executor local`, so the downloads would have been sent to compute nodes.
 
 ### Upgrade notes
 - The default (`start_from: raw`) plans exactly the same jobs as before. On an existing results folder, the next run re-makes only the MultiQC reports, `opustaxa_versions.txt` and the QC report (a few seconds), because their settings changed.

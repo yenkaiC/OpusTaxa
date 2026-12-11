@@ -24,7 +24,7 @@ type: software
 license: MIT
 repository-code: "https://github.com/yenkaiC/OpusTaxa"
 url: "https://github.com/yenkaiC/OpusTaxa"
-version: 0.6.1
+version: 0.7.0
 date-released: "2026-12-11"
 keywords:
   - metagenomics

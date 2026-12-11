@@ -72,11 +72,15 @@ It's combined with anything else you list. Build it with `deacon index build -k 
 
 ## Downloads and offline compute nodes
 
-`human`, `mouse` and accessions need internet once. If your cluster's compute nodes are offline, prepare the index on the login node first:
+`human`, `mouse` and accessions need internet once. If your cluster's compute nodes are offline, download them on the login node first. `--executor local` makes these steps run on the login node instead of being sent to SLURM:
 
 ```bash
-snakemake --workflow-profile config/deepthought --until deacon_index_combine
+snakemake --workflow-profile config/deepthought --executor local --cores 2 \
+    --config host_removal=custom \
+    --until dl_deacon_index dl_depletion_genome
 ```
+
+Use your own cluster's profile in place of `config/deepthought`. (Leave out `--config host_removal=custom` if it is already set in `config/config.yaml`, and add your `custom_depletion` list the same way if it is not.) Building the index from these downloads needs no internet, so it can run as a normal job. To build it on the login node too, use `--until deacon_index_combine` instead.
 
 Everything is cached under `Database/deacon/`:
 

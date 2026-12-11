@@ -46,6 +46,8 @@ enable. Key licenses to be aware of:
   - antiSMASH           https://github.com/antismash/antismash/blob/master/LICENSE.txt
   - Prodigal-GV         https://github.com/apcamargo/prodigal-gv/blob/master/LICENSE
   - geNomad             https://github.com/apcamargo/genomad/blob/main/LICENSE
+  - Deacon              https://github.com/bede/deacon (MIT)
+  - NCBI Datasets CLI   https://github.com/ncbi/datasets (US Government work, public domain)
 
 Notable restrictions:
   - geNomad is released under a Berkeley Lab licence limited to academic,
@@ -106,6 +108,21 @@ provider at the time of writing (December 2026):
   - Sylph strain            GTDB r220 dereplicated at 99% ANI, built from GTDB
                             (CC BY-SA 4.0); https://zenodo.org/records/21796878.
                             Check the licence on the Zenodo record.
+  - Deacon prebuilt indexes Used with host_removal: custom. Downloaded with
+                            `deacon index fetch`; no separate licence is
+                            published with them. panhuman-1 is built from HPRC
+                            assemblies, T2T-CHM13 and GRCh38 (follow the HPRC
+                            Data Use Best Practices, as for NoHuman above);
+                            panmouse-1 from GRCm39 and the PRJEB47108 mouse
+                            assemblies.
+  - NCBI genome accessions  Genomes you list by accession are downloaded from
+                            NCBI with the Datasets CLI. NCBI places no
+                            restrictions on its data, but some submitters may
+                            claim rights in their sequences:
+                            https://www.ncbi.nlm.nih.gov/home/about/policies/
+  - phiX174 (bundled)       Workflow/resources/phix174.fasta: the phiX174
+                            genome (RefSeq NC_001422.1), as distributed with
+                            BBTools.
 
 Custom databases. A Sylph database you build yourself (docs/sylph-custom-db.md),
 or any other database you point OpusTaxa at, inherits the licence terms of the
