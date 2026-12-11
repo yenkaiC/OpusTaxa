@@ -25,8 +25,7 @@ Point a pipeline run at this folder with:
 Do not rename or move the subfolders. The tools look for fixed paths inside
 them.
 
-Total size: ~198 GB with every module enabled (~168 GB without Sylph strain
-and geNomad).
+Total size: ~198 GB with every module enabled.
 
 --------------------------------------------------------------------------------
 CONTENTS

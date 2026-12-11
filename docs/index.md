@@ -108,7 +108,7 @@ Run Snakemake from the login node inside a `screen` or `tmux` session so it keep
 | Host read removal | NoHuman | On (skipped with environmental=true) |
 | QC reports | FastQC + MultiQC | On |
 | Sequencing coverage | Nonpareil | On |
-| Per-sample QC report (PASS / WARN / FAIL) | [OpusTaxa QC report](qc_report.md) | On |
+| Per-sample QC report | [OpusTaxa QC report](qc_report.md) | On |
 | Taxonomic profiling | MetaPhlAn 4 | Off |
 | Taxonomic profiling | SingleM | Off |
 | Taxonomic profiling | Kraken2 + Bracken | Off |
