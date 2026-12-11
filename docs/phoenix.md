@@ -126,7 +126,7 @@ If `screen` complains about `/run/screen`, run `mkdir -p ~/.screen && chmod 700 
 Because the compute nodes are offline, run the download rules here with `--executor local`. They then run on the login node instead of being sent to SLURM. Only include the modules you plan to use.
 
 ```bash
-# Always needed: NoHuman (skip if you use environmental=true)
+# Always needed: NoHuman (skip if you use environmental=true or host_removal=custom)
 snakemake --workflow-profile config/phoenix --executor local --cores 2 \
     --until dl_noHuman_DB
 
@@ -141,6 +141,7 @@ snakemake --workflow-profile config/phoenix --executor local --cores 2 \
 #   geNomad:       dl_genomad_db
 #   Sylph viral:   dl_sylph_viral_DB
 #   Sylph strain:  dl_sylph_strain_DB
+#   Custom depletion (host_removal: custom): dl_deacon_index dl_depletion_genome
 snakemake --workflow-profile config/phoenix --executor local --cores 2 \
     --until dl_humann_chocophlan dl_humann_uniref dl_humann_utility dl_card_DB
 ```
