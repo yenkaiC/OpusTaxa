@@ -247,7 +247,7 @@ containers:
   mlp:        "oras://quay.io/yenkai_chen_id/opustaxa_mlp:0.0.0"
   nohuman:    "oras://quay.io/yenkai_chen_id/opustaxa_nohuman:0.0.0"
   metaphlan:  "oras://quay.io/yenkai_chen_id/opustaxa_metaphlan:0.0.0"
-  kraken2:    "oras://quay.io/yenkai_chen_id/opustaxa_kraken2:0.0.0"
+  kraken2:    "oras://quay.io/yenkai_chen_id/opustaxa_kraken2:0.0.7"
   humann:     "oras://quay.io/yenkai_chen_id/opustaxa_humann:0.0.0"
   prodigal_gv: "oras://quay.io/yenkai_chen_id/opustaxa_prodigal_gv:0.0.1"
   nonpareil: "oras://quay.io/yenkai_chen_id/opustaxa_nonpareil:0.0.2"
