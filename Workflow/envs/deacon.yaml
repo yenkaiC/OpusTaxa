@@ -1,0 +1,9 @@
+name: deacon
+channels:
+    - conda-forge
+    - bioconda
+dependencies:
+    - deacon=0.20.0
+    - ncbi-datasets-cli=18.42.0
+    - unzip
+    - gzip

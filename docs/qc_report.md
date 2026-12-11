@@ -18,6 +18,7 @@ Only modules that were run appear in the report. A module that is switched off h
 |---------|---------------|---------|
 | Reads & trimming | always | Raw read pairs, R1/R2 read counts match (raw and after fastp), raw Q30, % reads passing fastp, Q30 after fastp, duplication |
 | Host removal | `environmental: false` | % host reads, R1/R2 match after host removal, read pairs after host removal |
+| Host removal (custom depletion) | `host_removal: custom` | % reads removed by Deacon (graded with the `host_pct` limit), R1/R2 match and read pairs after depletion, plus a Custom depletion section listing everything removed against |
 | Sequencing coverage | `nonpareil: true` | Nonpareil coverage, diversity (Nd), Gbp needed for ~95% coverage |
 | Microbial fraction | `singlem: true` | SingleM prokaryotic fraction |
 | Taxonomic profiling | each profiler run | Species richness; % unclassified (MetaPhlAn, Kraken2) |

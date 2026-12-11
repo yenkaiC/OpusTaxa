@@ -12,6 +12,7 @@ sylphDB_dir = DB_dir + "/sylph"
 input_dir = config.get('inputFastQDirectory', config['rawFastQDirectory']) # Use inputFastQDirectory if provided, otherwise fall back to rawFastQDirectory
 clean_dir = config['trimmedFastQDirectory']
 nohuman_dir = config['nohumanDirectory']
+custom_depletion_dir = config.get('customDepletionDirectory', 'Data/CustomDepletion')
 metaphlan_dir = config['metaphlanDirectory']
 strainphlan_dir = config.get('strainphlanDirectory', 'Data/StrainPhlAn')
 singlem_dir = config['singlemDirectory']
@@ -34,6 +35,7 @@ qc_dir = config['qcOutputDirectory']
 raw_qc_dir = qc_dir + "/Step_1_Raw"
 fastp_qc_dir = qc_dir + "/Step_2_FastP"
 nohuman_qc_dir = qc_dir + "/Step_3_NoHuman"
+custom_depletion_qc_dir = qc_dir + "/Step_3_CustomDepletion"
 # Log
 log_dir = config['logDirectory']
 
@@ -55,6 +57,18 @@ if START_FROM not in START_STAGES:
     raise ValueError(f"start_from: '{config.get('start_from')}' is not recognised. "
                      f"Use one of: {', '.join(START_STAGES)}")
 
+# Host removal: which tool removes unwanted reads after fastp.
+#   nohuman (default)  NoHuman removes human reads. Skipped in environmental mode.
+#   custom             Deacon removes reads matching a list the user chooses
+#                      (human, mouse, phiX, own genomes or NCBI accessions).
+#                      Runs in environmental mode too, because it is asked for
+#                      explicitly. See docs/custom_depletion.md.
+HOST_REMOVAL = str(config.get("host_removal", "nohuman")).strip().lower()
+HOST_REMOVAL = {"deacon": "custom"}.get(HOST_REMOVAL, HOST_REMOVAL)
+if HOST_REMOVAL not in ("nohuman", "custom"):
+    raise ValueError(f"host_removal: '{config.get('host_removal')}' is not recognised. "
+                     "Use 'nohuman' (default) or 'custom'.")
+
 def _flag_on(key, default=False):
     return str(config.get(key, default)).lower() not in ("false", "0", "no")
 
@@ -68,7 +82,7 @@ def _switch_off(flags, reason):
 
 # Environmental runs have no host-removal step, so their fastp reads are already
 # analysis-ready and "host_removed" means the same as "trimmed".
-if START_FROM == "host_removed" and _flag_on("environmental"):
+if START_FROM == "host_removed" and _flag_on("environmental") and HOST_REMOVAL != "custom":
     print("NOTE: start_from: host_removed with environmental=true is treated as "
           "start_from: trimmed (environmental runs have no host-removal step)")
     START_FROM = "trimmed"
@@ -88,7 +102,8 @@ if START_FROM == "assembly":
 # stage writes to, so "keep Data/NoHuman, delete the rest" needs no other setting.
 if START_FROM in ("trimmed", "host_removed") and \
         os.path.normpath(input_dir) == os.path.normpath(config['rawFastQDirectory']):
-    input_dir = {"trimmed": clean_dir, "host_removed": nohuman_dir}[START_FROM]
+    input_dir = {"trimmed": clean_dir,
+                 "host_removed": custom_depletion_dir if HOST_REMOVAL == "custom" else nohuman_dir}[START_FROM]
 contigs_input_dir = (config.get("inputContigsDirectory") or "").strip() or metaspades_dir
 
 # Flags
@@ -116,18 +131,25 @@ environmental = str(config.get("environmental", False)).lower() not in ("false",
 
 # Which preprocessing steps this run performs, and where each stage's reads are.
 run_fastp = START_FROM == "raw"
-run_nohuman = (not environmental) and START_FROM in ("raw", "trimmed")
+run_nohuman = HOST_REMOVAL == "nohuman" and (not environmental) and START_FROM in ("raw", "trimmed")
+run_custom_depletion = HOST_REMOVAL == "custom" and START_FROM in ("raw", "trimmed")
+run_host_removal = run_nohuman or run_custom_depletion
 # Trimmed reads: made by fastp, or the kept reads when starting from them.
 trimmed_dir = input_dir if START_FROM == "trimmed" else clean_dir
-# Host-removed reads: made by NoHuman, or the kept reads when starting from them.
-host_removed_dir = input_dir if START_FROM == "host_removed" else nohuman_dir
+# Host-removed reads: made by NoHuman or custom depletion, or the kept reads
+# when starting from them.
+host_removed_dir = (input_dir if START_FROM == "host_removed"
+                    else custom_depletion_dir if HOST_REMOVAL == "custom" else nohuman_dir)
+# FastQC folder and MultiQC report name for the host-removed stage
+host_qc_dir = custom_depletion_qc_dir if HOST_REMOVAL == "custom" else nohuman_qc_dir
+host_qc_name = "custom_depletion" if HOST_REMOVAL == "custom" else "nohuman"
 # Read stages present in this run, in order. FastQC and MultiQC run on each.
-READ_STAGES = {"raw":          ["raw", "trimmed"] + (["host_removed"] if run_nohuman else []),
-               "trimmed":      ["trimmed"] + (["host_removed"] if run_nohuman else []),
+READ_STAGES = {"raw":          ["raw", "trimmed"] + (["host_removed"] if run_host_removal else []),
+               "trimmed":      ["trimmed"] + (["host_removed"] if run_host_removal else []),
                "host_removed": ["host_removed"],
                "assembly":     []}[START_FROM]
 # Analysis-ready reads. All downstream rules take their FASTQs from here, so a new analysis rule needs no knowledge of which preprocessing mode is active.
-reads_dir = host_removed_dir if (run_nohuman or START_FROM == "host_removed") else trimmed_dir
+reads_dir = host_removed_dir if (run_host_removal or START_FROM == "host_removed") else trimmed_dir
 
 def get_param(tool, key, default=None):
     """Safely fetch a nested param from config with fallback."""
@@ -160,6 +182,7 @@ def get_container(tool_name):
 DEFAULT_THREADS = {
     "fastp": 10,
     "nohuman": 9,
+    "deacon": 8,
     "nonpareil": 8,
     "fastqc": 4,
     "metaphlan": 10,
@@ -191,6 +214,12 @@ DEFAULT_MEM_MB = {
     "dl_noHuman_DB": 10000,
     "remove_human_reads": 32000,
     "nohuman_summary": 6000,
+    "dl_deacon_index": 4000,
+    "dl_depletion_genome": 8000,
+    "deacon_index_build": 16000,
+    "deacon_index_combine": 16000,
+    "custom_depletion": 16000,
+    "custom_depletion_summary": 2000,
     "nonpareil_run": 20000,
     "nonpareil_report": 16000,
     # Taxonomic profiling

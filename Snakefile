@@ -10,6 +10,9 @@ if START_FROM == "raw":
     include: workflow.basedir + "/Workflow/rules/fastp.smk"
 if START_FROM in ("raw", "trimmed"):
     include: workflow.basedir + "/Workflow/rules/nohuman.smk"
+# Custom depletion with Deacon, in place of NoHuman (host_removal: custom)
+if run_custom_depletion:
+    include: workflow.basedir + "/Workflow/rules/custom_depletion.smk"
 include: workflow.basedir + "/Workflow/rules/nonpareil.smk"
 include: workflow.basedir + "/Workflow/rules/metaphlan.smk"
 include: workflow.basedir + "/Workflow/rules/singlem.smk"
@@ -50,7 +53,11 @@ rule all:
         
         # NoHuman Human Read Extraction
         nohuman_dir + "/nohuman_summary.tsv" if run_nohuman else [],
-        
+
+        # Custom depletion with Deacon (host_removal: custom)
+        CUSTOM_DEPLETION_SUMMARY if run_custom_depletion else [],
+        CUSTOM_DEPLETION_MANIFEST if run_custom_depletion else [],
+
         # MultiQC reports
         multiqc_reports,
 

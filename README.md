@@ -13,6 +13,7 @@ OpusTaxa has built‑in integration with the Sequence Read Archive (SRA) API, wh
 2. **Quality Control** with [fastp](https://github.com/OpenGene/fastp)
     - Filters out low-quality reads
 3. **Host Read Removal** with [NoHuman](https://github.com/mbhall88/nohuman)
+    - Or remove your own list (mouse, phiX, your genomes or NCBI accessions) with [Deacon](https://github.com/bede/deacon) ([guide](docs/custom_depletion.md))
 4. **Quality Reports** with [FastQC](https://github.com/s-andrews/FastQC)
     - Quality control reports at each step (raw, trimmed and filter)
     - Aggregates FastQC reports with [MultiQC](https://github.com/MultiQC/MultiQC)
@@ -123,6 +124,7 @@ OpusTaxa/
 │   ├── Raw_FastQ/          # Raw reads
 │   ├── FastP/              # Quality-trimmed reads
 │   ├── NoHuman/            # Host-filtered reads
+│   ├── CustomDepletion/    # Reads after custom depletion (host_removal: custom, replaces NoHuman/)
 │   │   ├── Table/          # Host-read percentage   
 │   ├── MetaPhlAn/          
 │   │   ├── Table/          # Relative abundance table
@@ -186,6 +188,7 @@ OpusTaxa runs other people's software and databases. **Please also cite each too
 **Preprocessing and QC**
 - **fastp**: Chen S, Zhou Y, Chen Y, Gu J. fastp: an ultra-fast all-in-one FASTQ preprocessor. *Bioinformatics* 2018;34(17):i884–i890. doi: [10.1093/bioinformatics/bty560](https://doi.org/10.1093/bioinformatics/bty560)
 - **NoHuman**: Hall MB, Coin LJM. Pangenome databases improve host removal and mycobacteria classification from clinical metagenomic data. *GigaScience* 2024;13:giae010. doi: [10.1093/gigascience/giae010](https://doi.org/10.1093/gigascience/giae010)
+- **Deacon** (with `host_removal: custom`): Constantinides B, Lees J, Crook DW. Deacon: fast sequence filtering and contaminant depletion. *bioRxiv* 2025. doi: [10.1101/2025.06.09.658732](https://doi.org/10.1101/2025.06.09.658732)
 - **FastQC**: Andrews S. FastQC: a quality control tool for high throughput sequence data. 2010. https://www.bioinformatics.babraham.ac.uk/projects/fastqc/
 - **MultiQC**: Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. *Bioinformatics* 2016;32(19):3047–3048. doi: [10.1093/bioinformatics/btw354](https://doi.org/10.1093/bioinformatics/btw354)
 - **Nonpareil**: Rodriguez-R LM, Gunturu S, Tiedje JM, Cole JR, Konstantinidis KT. Nonpareil 3: fast estimation of metagenomic coverage and sequence diversity. *mSystems* 2018;3(3):e00039-18. doi: [10.1128/mSystems.00039-18](https://doi.org/10.1128/mSystems.00039-18)

@@ -120,6 +120,7 @@ snakemake --workflow-profile config/slurm \
 |--------|-------|---------|
 | Quality control (fastp) | always on | On |
 | Host read removal (NoHuman) | `environmental=true` to skip | On |
+| Custom read removal, in place of NoHuman ([Deacon](custom_depletion.md)) | `host_removal=custom` | Off |
 | QC reports (FastQC + MultiQC) | always on | On |
 | Sequence depth report (Nonpareil) | `nonpareil=false` to skip | On |
 | Per-sample QC report ([QC report](qc_report.md)) | `qc_report=false` to skip | On |
@@ -142,6 +143,7 @@ To start from trimmed reads, host-removed reads or assemblies kept from an earli
 
 ### Database Size (Uncompressed)
 - NoHuman: ~5.9 GB (As of February 2026)
+- Custom depletion (only if used): human 3.3 GB, mouse 4.4 GB, plus any genomes you add
 - MetaPhlAn: ~34 GB ([Version 4.2.4 - mpa_vJan25_CHOCOPhlAnSGB_202503](https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.2))
 - SingleM: ~9.7 GB ([Version S6.5.0](https://zenodo.org/records/20150069))
 - HUMAnN: ~52 GB (HUMAnN 3.9)
