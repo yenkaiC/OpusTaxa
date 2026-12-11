@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 OpusTaxa Contributors
+Copyright (c) 2026 Yen-Kai Chen
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -59,3 +59,59 @@ Notable restrictions:
     source available under the same licence.
   Users are responsible for checking each licence before use, particularly for
   commercial work.
+
+---
+
+REFERENCE DATABASE NOTICE
+
+OpusTaxa does not ship any reference database. Each one is downloaded, unmodified,
+from its upstream provider the first time a module that needs it is run, and
+stays under its provider's own licence and citation requirements. The MIT
+licence above does not cover these databases. Licences as stated by each
+provider at the time of writing (December 2026):
+
+  - NoHuman HPRC.r2 index   Built from Human Pangenome Reference Consortium
+                            assemblies. HPRC data are openly available (donors
+                            gave broad consent for re-use); follow the HPRC Data
+                            Use Best Practices: https://humanpangenome.org/data-use/
+  - MetaPhlAn / StrainPhlAn ChocoPhlAn-SGB marker database (Segata Lab).
+                            No separate data licence is published with the
+                            download; MetaPhlAn itself is MIT. Cite MetaPhlAn 4.
+  - SingleM metapackage     GTDB-based; https://zenodo.org/records/20150069.
+                            Check the licence on the Zenodo record.
+  - Kraken2 PlusPF index    Langmead Lab AWS indexes, listed as Public Domain:
+                            https://registry.opendata.aws/jhu-indexes/
+                            (built from NCBI RefSeq).
+  - HUMAnN                  UniRef90: CC BY 4.0 (UniProt Consortium).
+                            ChocoPhlAn pangenomes and utility mappings are
+                            derived from UniProt/UniRef and NCBI; no separate
+                            licence is published with the download.
+  - CARD (RGI)              Free for academic, government and non-profit use.
+                            Any use by a commercial organisation needs written
+                            permission and a licence from McMaster University:
+                            https://card.mcmaster.ca/about
+                            (The CARD ontologies are CC BY 4.0.)
+  - antiSMASH databases     A bundle; each part keeps its own terms, including:
+                            Pfam: CC0 1.0; MIBiG (knownclusterblast,
+                            clustercompare): CC BY 4.0; TIGRFAMs (copy shipped
+                            by antiSMASH): GNU LGPL v2 or later.
+  - geNomad database        CC BY 4.0 (v1.7: https://zenodo.org/records/10594875;
+                            later versions are released under the same licence).
+                            The geNomad software itself is non-commercial;
+                            see above.
+  - Sylph GTDB r232         Built from GTDB, which is CC BY-SA 4.0:
+                            https://gtdb.ecogenomic.org/licenses
+  - Sylph viral (UHGV)      Unified Human Gut Virome: CC BY 4.0:
+                            https://zenodo.org/records/17402089
+  - Sylph strain            GTDB r220 dereplicated at 99% ANI, built from GTDB
+                            (CC BY-SA 4.0); https://zenodo.org/records/21796878.
+                            Check the licence on the Zenodo record.
+
+Custom databases. A Sylph database you build yourself (docs/sylph-custom-db.md),
+or any other database you point OpusTaxa at, inherits the licence terms of the
+genomes and data it is built from.
+
+CC BY and CC BY-SA require attribution: cite each database you use. CC BY-SA
+also requires that anything you redistribute that is built from the database
+is shared under the same licence. Licence terms can change; check each source
+before redistributing a database or using it commercially.

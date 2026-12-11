@@ -81,7 +81,7 @@ qc_report_settings:
     host_pct:         {warn_above: 90}     # raise for biopsies / swabs
 ```
 
-`config/qc_report_config_snippet.yaml` lists every option with its default. Limits are written as `warn_below`, `fail_below`, `warn_above` or `fail_above`. The generic keys `species_richness` and `unclassified_pct` apply to every profiler, and a profiler-specific key such as `metaphlan_species_richness` overrides them.
+The `qc_report_settings` block in `config/config.yaml` lists every option with its default. Limits are written as `warn_below`, `fail_below`, `warn_above` or `fail_above`. The generic keys `species_richness` and `unclassified_pct` apply to every profiler, and a profiler-specific key such as `metaphlan_species_richness` overrides them.
 
 To rebuild only the report from existing outputs:
 

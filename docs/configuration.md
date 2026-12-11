@@ -104,17 +104,23 @@ singularity-args: "-B /scratch -B /software -B /data/databases --pwd $(pwd -P)"
 Every module is a `true`/`false` flag. The defaults live in the `# Flags` block of `config/config.yaml`:
 
 ```yaml
+environmental: false    # true = host-free samples (soil, water); skips NoHuman
+nonpareil: true         # sequencing coverage estimate
+qc_report: true         # per-sample QC report at the end of the run
 metaphlan: false
+strainphlan: false      # needs metaphlan
 singlem: false
 kraken2: false
-metaspades: false
-humann: false
-rgi: false
-antismash: false
-genomad: false
 sylph: false
+sylph_viral: false
 sylph_strain: false
-environmental: false
+metaspades: false
+prodigal_gv: false      # needs metaspades
+genomad: false          # needs metaspades
+humann: false
+rgi: false              # needs metaspades
+antismash: false        # needs metaspades
+mlp: false              # needs metaphlan
 ```
 
 Change them there for a setting you always want, or pass them per run:
@@ -124,7 +130,7 @@ snakemake --use-conda --cores 16 \
     --config kraken2=true humann=true metaspades=true rgi=true
 ```
 
-fastp, NoHuman, FastQC and MultiQC always run — they are the preprocessing backbone, and everything else depends on their output. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
+fastp, FastQC and MultiQC always run, and NoHuman runs unless `environmental: true`. They are the preprocessing backbone, and everything else depends on their output. Nonpareil and the QC report are on by default but can be switched off. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
 
 Some modules depend on others. Anything contig-based (RGI, antiSMASH, Prodigal-gv, [geNomad](genomad.md)) needs `metaspades=true`, [StrainPhlAn](strainphlan.md) needs `metaphlan=true`, and Bracken comes with `kraken2=true`.
 
@@ -149,6 +155,7 @@ threads:
   metaspades: 20        # metaspades speed peaks at 32
   rgi: 10
   antismash: 16
+  prodigal_gv: 16
   genomad: 8
   sylph: 10
 ```
@@ -162,9 +169,17 @@ Settings that change what a tool actually does live under `params:` in `config/c
 
 ```yaml
 params:
+  fastp:
+    length_required: 25        # minimum read length; must exceed Nonpareil's k=24
+
   bracken:
     read_length: 150           # -r, sequencing read length
     level: "S"                 # -l, S=species, G=genus, F=family
+    min_reads: 100             # below this at the target level, Bracken is skipped
+
+  humann:
+    memory_use: "minimum"      # "maximum" can run out of memory on deep samples
+    bypass_nucleotide_search: false   # true = translated search only (no species stratification)
 
   antismash:
     taxon: "bacteria"          # bacteria or fungi
@@ -182,6 +197,34 @@ params:
     min_score: 0.7
     min_number_genes: 1
 ```
+
+## QC report
+
+The QC report runs at the end of every run and writes `Reports/QC_Report/OpusTaxa_QC_report.pdf` plus TSV tables. Switch it off with `qc_report: false` (or `--config qc_report=false`), and move it with `qcReportDirectory`.
+
+Its limits and control settings live in the `qc_report_settings:` block of `config/config.yaml`. Every key is optional; anything you leave out keeps its default. The settings most people change:
+
+```yaml
+qc_report_settings:
+  primary_profiler: auto       # auto | metaphlan | sylph | kraken2 | singlem
+  sample_types: ""             # optional TSV of controls: sample<TAB>type (sample | negative | positive)
+
+  thresholds:                  # warn_below / fail_below / warn_above / fail_above
+    final_read_pairs: {warn_below: 1000000, fail_below: 100000}
+    host_pct:         {warn_above: 90}   # raise for biopsies or swabs
+    duplication_pct:  {warn_above: 30}
+```
+
+Samples not listed in `sample_types` are matched by name (`blank`, `neg`, `ntc`, `mock` and so on) and reported as possible controls. Set `negative_control_regex: ""` and `positive_control_regex: ""` to turn name matching off.
+
+Changing these settings only re-runs the report, not the analysis. To rebuild just the report from existing outputs:
+
+```bash
+snakemake --use-conda -c1 -R qc_report --allowed-rules qc_report
+```
+
+Every check, threshold and control setting is described in [the QC report guide](qc_report.md).
+
 
 ## Other directories
 
@@ -234,4 +277,6 @@ snakemake --workflow-profile config/slurm \
 - [Running locally](local.md)
 - [Running on HPC / SLURM](hpc.md)
 - [Running on Pawsey Setonix](pawsey.md)
+- [Running on Flinders DeepThought](deepthought.md)
+- [The QC report](qc_report.md)
 - [What is Snakemake?](snakemake.md)

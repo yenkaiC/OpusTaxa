@@ -107,6 +107,8 @@ Run Snakemake from the login node inside a `screen` or `tmux` session so it keep
 | Quality control | fastp | On |
 | Host read removal | NoHuman | On (skipped with environmental=true) |
 | QC reports | FastQC + MultiQC | On |
+| Sequencing coverage | Nonpareil | On |
+| Per-sample QC report (PASS / WARN / FAIL) | [OpusTaxa QC report](qc_report.md) | On |
 | Taxonomic profiling | MetaPhlAn 4 | Off |
 | Taxonomic profiling | SingleM | Off |
 | Taxonomic profiling | Kraken2 + Bracken | Off |
@@ -151,8 +153,13 @@ Data/
 
 Reports/
 ├── FastQC/                 # Per-sample QC reports (raw, trimmed, filtered)
-└── MultiQC/                # Aggregated QC summaries
+├── MultiQC/                # Aggregated QC summaries
+├── Nonpareil/              # Sequencing coverage tables and curves
+├── QC_Report/              # OpusTaxa_QC_report.pdf + per-sample QC tables
+└── Skipped/                # Samples/tools skipped for lack of data
 ```
+
+`Data/opustaxa_versions.txt` records the OpusTaxa version and the version of every tool and database used in the run.
 
 ---
 
@@ -167,7 +174,7 @@ Reports/
 Database sizes (uncompressed): NoHuman ~6 GB · MetaPhlAn ~34 GB · SingleM ~7 GB · Kraken2 ~16 GB · HUMAnN ~52 GB
 
 All databases are downloaded automatically on first run.
-Location is configurable and can be shared: [Configuring OpusTaxa](docs/configuration.md)
+Location is configurable and can be shared: [Configuring OpusTaxa](configuration.md)
 
 ---
 
@@ -177,11 +184,11 @@ If you use OpusTaxa, please cite:
 
 > Chen Y-K, Harker CM, Pham CM, Grundy L, Wardill HR, Roach MJ, Ryan FJ. *OpusTaxa: A Unified Workflow for Taxonomic Profiling, Assembly, and Functional Analysis of Shotgun Metagenomes.* 2026.
 
-OpusTaxa coordinates and executes a number of independent tools, each of which should also be cited in your methods. Please cite the tools you used:
+OpusTaxa coordinates and executes a number of independent tools, each of which should also be cited in your methods. The full list of references, one per tool, is in the [Citing the tools](https://github.com/yenkaiC/OpusTaxa#citing-the-tools) section of the README. The tool and database versions used in your run are recorded in `Data/opustaxa_versions.txt`.
 
 ### Example methods statement
 
-> Metagenomic data were analysed using the OpusTaxa Snakemake pipeline (version]; Chen et al. 2026). Briefly, raw paired-end reads were quality controlled with fastp [1] and host reads were removed with NoHuman [2]. Read quality were visualised with FastQC [3] and summarised with MultiQC [4] Taxonomic profiles were generated with MetaPhlAn4 [5]
+> Metagenomic data were analysed using the OpusTaxa Snakemake pipeline (version [x.y.z]; Chen et al. 2026). Briefly, raw paired-end reads were quality controlled with fastp [1] and host reads were removed with NoHuman [2]. Read quality was visualised with FastQC [3] and summarised with MultiQC [4]. Taxonomic profiles were generated with MetaPhlAn 4 [5].
 
 ---
 
@@ -194,4 +201,6 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [Strain-level profiling with Sylph](sylph-strain.md)
 - [Building your own Sylph database](sylph-custom-db.md)
 - [Viruses and plasmids with geNomad](genomad.md)
+- [The QC report](qc_report.md)
+- [Configuring OpusTaxa](configuration.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)

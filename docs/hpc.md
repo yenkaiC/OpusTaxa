@@ -119,13 +119,15 @@ snakemake --workflow-profile config/slurm \
 | Module | Flag | Default |
 |--------|-------|---------|
 | Quality control (fastp) | always on | On |
-| Host read removal (NoHuman) | `environmental=true` to skip | Off |
+| Host read removal (NoHuman) | `environmental=true` to skip | On |
 | QC reports (FastQC + MultiQC) | always on | On |
-| Sequence depth report (Nonpareil) | `nonpareil=false` | off |
-| Taxonomic profiling (MetaPhlAn 4) | `metaphlan=false` | Off |
-| Taxonomic profiling (SingleM) | `singlem=false` | Off |
-| Taxonomic profiling (Kraken2 + Bracken) | `kraken2=false` | Off |
-| Taxonomic profiling and ANI (Sylph) | `sylph=true` or `sylph_viral` | off|
+| Sequence depth report (Nonpareil) | `nonpareil=false` to skip | On |
+| Per-sample QC report ([QC report](qc_report.md)) | `qc_report=false` to skip | On |
+| Taxonomic profiling (MetaPhlAn 4) | `metaphlan=true` | Off |
+| Taxonomic profiling (SingleM) | `singlem=true` | Off |
+| Taxonomic profiling (Kraken2 + Bracken) | `kraken2=true` | Off |
+| Taxonomic profiling and ANI (Sylph) | `sylph=true` | Off |
+| Viral profiling (Sylph viral, UHGV) | `sylph_viral=true` | Off |
 | Strain-level ANI for StrainSpy ([Sylph strain](sylph-strain.md)) | `sylph_strain=true` | Off |
 | Strain trees ([StrainPhlAn](strainphlan.md)) | `strainphlan=true` (needs MetaPhlAn) | Off |
 | Metagenome assembly (MetaSPAdes) | `metaspades=true` | Off |
