@@ -1,0 +1,137 @@
+# Changelog
+
+All notable changes to OpusTaxa are recorded here. Full release notes are on the [GitHub releases page](https://github.com/yenkaiC/OpusTaxa/releases).
+
+Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusTaxa, tool and database versions used.
+
+## [0.6.1] - 2026-12-11
+
+### Added
+- **QC report.** Every run now ends with `Reports/QC_Report/OpusTaxa_QC_report.pdf` and four TSV tables (`qc_summary.tsv`, `qc_per_sample_metrics.tsv`, `qc_batch_statistics.tsv`, `qc_profiler_concordance.tsv`).
+  - Each sample is graded PASS, WARN or FAIL on read depth, R1/R2 read counts, Q30, duplication, host %, Nonpareil coverage, SingleM microbial fraction, richness, % unclassified, kit contaminants, similarity to negative controls and assembly statistics.
+  - When two or more profilers are run, they are compared at genus level (Bray-Curtis).
+  - On by default. Switch off with `qc_report=false`; configure with `qc_report_settings`.
+- **StrainPhlAn helper.** A new step writes `Data/StrainPhlAn/print_clades_only.tsv`, listing the SGBs with enough markers across your samples to build a tree.
+- New guides: `docs/qc_report.md`, `docs/strainphlan.md`, `docs/genomad.md`, `docs/sylph-strain.md` and `docs/sylph-custom-db.md`.
+- `CHANGELOG.md` (this file).
+- A "Citing the tools" section in the README, with a reference for every tool.
+- A reference database licence notice in `LICENSE`.
+
+### Changed
+- **StrainPhlAn** reworked for MetaPhlAn 4.2. When `strainphlan: true`, MetaPhlAn also writes `.sam.bz2` alignments for StrainPhlAn. StrainPhlAn now uses only the current run's samples and follows `metaphlan_index`.
+- **geNomad output files renamed** to `{sample}_virus.fna`, `{sample}_plasmid.fna`, `{sample}_virus_genes.tsv` and `{sample}_plasmid_genes.tsv`. They were previously `_viruses…` and `_plasmids…`.
+- **Licence notice** now covers every tool and states the geNomad, CARD and antiSMASH terms precisely. The copyright holder is now Yen-Kai Chen.
+- `CITATION.cff` updated to the current release.
+- `docs/database_info.txt` now includes geNomad and Sylph strain, adds a licence for each database, and uses a placeholder path.
+- `docs/configuration.md` now documents the QC report, the complete list of flags, and newer tool parameters.
+- Module tables in the README and docs now include the QC report. Several wrong defaults were fixed: NoHuman and Nonpareil are on by default.
+
+### Fixed
+- geNomad database download location (was nested one directory too deep).
+- geNomad per-sample file renaming.
+
+### Removed
+- **Hecatomb**, including its rules, config (`config/hecatomb/config.yaml`) and conda environments.
+
+### Upgrade notes
+- Update any downstream scripts that read the old geNomad file names.
+- Turning on StrainPhlAn re-runs MetaPhlAn, because MetaPhlAn now has to produce the SAM alignments.
+- The QC report needs a small new conda environment or container on first use.
+
+## [0.6.0] - 2026-12-04
+
+### Added
+- **Run provenance.** Every run writes `Data/opustaxa_versions.txt`. It records the OpusTaxa version, the version of each enabled tool, and the version of each database found on disk (declared and installed).
+- **Sylph strain-level profiling** (`sylph_strain=true`). Runs `sylph query` against GTDB r220 dereplicated at 99% ANI and writes per-sample containment ANI and a merged `sylph_strain_cani.tsv`. The download is md5-checked.
+- **MetaPhlAn read-count tables**: `counts_all.txt`, `counts_species.txt` and `library_sizes.txt`.
+- **Prodigal-GV per-gene table**: `prodigal_gv_genes.tsv.gz`.
+- **Negative controls and low-biomass samples.** Kraken2, Bracken, Sylph, RGI, Prodigal-GV and geNomad now write empty, correctly formatted outputs instead of failing. Skipped samples are listed in `Reports/Skipped/skipped_samples.tsv`.
+- **Per-rule memory** via the `memory:` block in `config/config.yaml`.
+- **MetaSPAdes thread cap** based on available memory (`mb_per_thread`).
+- **Flinders DeepThought** profile (`config/deepthought/`) and guide (`docs/deepthought.md`).
+
+### Changed
+- **HUMAnN**
+  - Nucleotide search is back on by default (`bypass_nucleotide_search: false`), which restores species-stratified output.
+  - `memory_use` now defaults to `minimum`.
+  - DIAMOND options are configurable.
+  - Each sample is normalised to CPM before tables are joined.
+- **MetaPhlAn** now runs with `-t rel_ab_w_read_stats`.
+- **fastp** drops reads shorter than `length_required` (default 25).
+- **Bracken** skips samples with fewer than `min_reads` (default 100) at the target level.
+- **geNomad** uses the BioContainers image by default.
+- The Pawsey guide has been updated for `pawseyenv/2025.08`.
+- The taxonomic classification guide has been rewritten.
+
+### Fixed
+- antiSMASH database download now checks itself and repairs incomplete components.
+- Sylph viral profiling and merging.
+
+## [0.5.2] - 2026-10-15
+
+### Added
+- SRA accessions are checked against ENA before the run. Missing or single-end runs are skipped and reported in `logs/sra/sra_skipped.tsv`. Turn off with `sra_validate=false`.
+
+### Changed
+- Clearer HUMAnN log output.
+
+## [0.5.1] - 2026-10-09
+
+### Added
+- **Environmental mode** (`environmental=true`): skips human read removal for host-free samples.
+
+### Changed
+- Nonpareil is on by default.
+
+### Fixed
+- Sylph with a custom database location.
+- antiSMASH database location.
+
+## [0.5.0] - 2026-10-07
+
+### Added
+- **Sylph** taxonomic profiling (GTDB r232) with merged abundance and ANI tables.
+- **Sylph viral** profiling (UHGV).
+- **Nonpareil** sequencing coverage estimation.
+- Shared database directory (`databaseDirectory`). Existing databases are not re-downloaded or re-triggered.
+- Throttled database downloads on SLURM (at most 2 at once; the NoHuman database is exempt).
+- Configurable MetaPhlAn index and Sylph databases.
+- antiSMASH KnownClusterBlast, with MIBiG accessions in the summary table.
+- Configurable NoHuman confidence threshold.
+- Test mode (`test_mode=true`), using a bundled two-sample dataset.
+- Pawsey Setonix beginner's guide, configuration guide and `docs/database_info.txt`.
+
+### Changed
+- **MetaPhlAn and SingleM are off by default.** A default run now does QC and host removal only.
+- SingleM updated to 0.21.4, with metapackage S6.5.0 (GTDB r232).
+- Trimmed reads are kept instead of deleted.
+- The default SLURM `jobs` limit has dropped from 50 to 5.
+- SLURM logs are written to `logs/slurm/`.
+- Resource allocations tuned across most tools.
+
+### Fixed
+- antiSMASH no longer fails on samples with no contigs.
+- Container bind mounts now resolve to physical paths.
+- MetaSPAdes keeps its internal log, and cleanup of intermediate files is safer.
+
+## [0.4.0] - 2026-04-24
+
+### Added
+- **Singularity/Apptainer containers** for all core tools (`use_containers: true`), with pre-built images on Quay.io and `build_containers.sh`.
+- **Prodigal-GV** gene prediction on MetaSPAdes contigs.
+- Configurable tool parameters in `config/config.yaml`: Bracken, antiSMASH, RGI, and threads per tool.
+- NoHuman summary table.
+- Separate tutorials for local and HPC/SLURM runs.
+- MIT licence.
+
+### Changed
+- FASTQ sample detection now accepts Illumina bcl2fastq, SRA, ENA and dot-separated naming.
+
+## [0.3.0] - 2026-03-10
+
+First stable release.
+
+- **QC and preprocessing**: fastp, NoHuman, FastQC, MultiQC.
+- **Taxonomic profiling**: MetaPhlAn 4, SingleM, Kraken2 + Bracken.
+- **Functional and specialised analyses**: HUMAnN 3.9, metaSPAdes, RGI, antiSMASH and Microbial Load Predictor.
+- **Workflow**: checkpoint-based database downloads, configurable input directory, modular config flags, and SLURM support.

@@ -17,6 +17,7 @@ OpusTaxa has built‑in integration with the Sequence Read Archive (SRA) API, wh
     - Quality control reports at each step (raw, trimmed and filter)
     - Aggregates FastQC reports with [MultiQC](https://github.com/MultiQC/MultiQC)
     - Coverage/redundancy estimation with [Nonpareil](https://github.com/lmrodriguezr/nonpareil)
+    - Per-sample **QC report** (PDF + tables) grading every sample PASS / WARN / FAIL ([guide](docs/qc_report.md))
 5. **Taxonomic Profiling** with
     - [Metaphylan](https://github.com/biobakery/MetaPhlAn)
     - [SingleM](https://wwood.github.io/singlem/)
@@ -151,9 +152,13 @@ OpusTaxa/
     │   ├── raw_multiqc_report.html
     │   ├── fastp_multiqc_report.html
     │   └── nohuman_multiqc_report.html
-    └── Nonpareil/
-        └── table/          # Coverage/redundancy tables and curves
+    ├── Nonpareil/
+    │   └── table/          # Coverage/redundancy tables and curves
+    ├── QC_Report/          # OpusTaxa_QC_report.pdf + per-sample QC tables (see docs/qc_report.md)
+    └── Skipped/            # Samples/tools skipped for lack of data (skipped_samples.tsv)
 ```
+
+Every run also writes `Data/opustaxa_versions.txt`, recording the OpusTaxa version and the version of every tool and database used.
 
 ## Resource Requirements
 
@@ -172,6 +177,41 @@ OpusTaxa/
 If you use OpusTaxa, please cite:
 
 > Chen Y-K, Harker CM, Pham CM, Grundy L, Wardill HR, Roach MJ, Ryan FJ. *OpusTaxa: A Unified Workflow for Taxonomic Profiling, Assembly, and Functional Analysis of Shotgun Metagenomes.* bioRxiv 2026. doi: [10.64898/2026.04.15.718825](https://doi.org/10.64898/2026.04.15.718825)
+
+### Citing the tools
+
+OpusTaxa runs other people's software and databases. **Please also cite each tool you enabled** alongside the OpusTaxa preprint. The exact tool and database versions used in your run are recorded in `Data/opustaxa_versions.txt`, which you can copy straight into your methods.
+
+**Preprocessing and QC**
+- **fastp**: Chen S, Zhou Y, Chen Y, Gu J. fastp: an ultra-fast all-in-one FASTQ preprocessor. *Bioinformatics* 2018;34(17):i884–i890. doi: [10.1093/bioinformatics/bty560](https://doi.org/10.1093/bioinformatics/bty560)
+- **NoHuman**: Hall MB, Coin LJM. Pangenome databases improve host removal and mycobacteria classification from clinical metagenomic data. *GigaScience* 2024;13:giae010. doi: [10.1093/gigascience/giae010](https://doi.org/10.1093/gigascience/giae010)
+- **FastQC**: Andrews S. FastQC: a quality control tool for high throughput sequence data. 2010. https://www.bioinformatics.babraham.ac.uk/projects/fastqc/
+- **MultiQC**: Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. *Bioinformatics* 2016;32(19):3047–3048. doi: [10.1093/bioinformatics/btw354](https://doi.org/10.1093/bioinformatics/btw354)
+- **Nonpareil**: Rodriguez-R LM, Gunturu S, Tiedje JM, Cole JR, Konstantinidis KT. Nonpareil 3: fast estimation of metagenomic coverage and sequence diversity. *mSystems* 2018;3(3):e00039-18. doi: [10.1128/mSystems.00039-18](https://doi.org/10.1128/mSystems.00039-18)
+- **SRA Toolkit** (if downloading from SRA): NCBI SRA Toolkit. https://github.com/ncbi/sra-tools
+
+**Taxonomic profiling**
+- **MetaPhlAn 4 / StrainPhlAn 4**: Blanco-Míguez A, *et al.* Extending and improving metagenomic taxonomic profiling with uncharacterized species using MetaPhlAn 4. *Nat Biotechnol* 2023;41:1633–1644. doi: [10.1038/s41587-023-01688-w](https://doi.org/10.1038/s41587-023-01688-w)
+- **SingleM**: Woodcroft BJ, *et al.* Comprehensive taxonomic identification of microbial species in metagenomic data using SingleM and Sandpiper. *Nat Biotechnol* 2025. doi: [10.1038/s41587-025-02738-1](https://doi.org/10.1038/s41587-025-02738-1)
+- **Kraken2**: Wood DE, Lu J, Langmead B. Improved metagenomic analysis with Kraken 2. *Genome Biol* 2019;20:257. doi: [10.1186/s13059-019-1891-0](https://doi.org/10.1186/s13059-019-1891-0)
+- **Bracken**: Lu J, Breitwieser FP, Thielen P, Salzberg SL. Bracken: estimating species abundance in metagenomics data. *PeerJ Comput Sci* 2017;3:e104. doi: [10.7717/peerj-cs.104](https://doi.org/10.7717/peerj-cs.104)
+- **Sylph** (including viral and strain modes): Shaw J, Yu YW. Rapid species-level metagenome profiling and containment estimation with sylph. *Nat Biotechnol* 2024. doi: [10.1038/s41587-024-02412-y](https://doi.org/10.1038/s41587-024-02412-y)
+
+**Assembly and contig-based analysis**
+- **metaSPAdes**: Nurk S, Meleshko D, Korobeynikov A, Pevzner PA. metaSPAdes: a new versatile metagenomic assembler. *Genome Res* 2017;27(5):824–834. doi: [10.1101/gr.213959.116](https://doi.org/10.1101/gr.213959.116)
+- **Prodigal-GV**: Camargo AP, *et al.* (geNomad paper below) and Hyatt D, *et al.* Prodigal: prokaryotic gene recognition and translation initiation site identification. *BMC Bioinformatics* 2010;11:119. doi: [10.1186/1471-2105-11-119](https://doi.org/10.1186/1471-2105-11-119)
+- **geNomad**: Camargo AP, Roux S, Schulz F, *et al.* Identification of mobile genetic elements with geNomad. *Nat Biotechnol* 2024;42:1303–1312. doi: [10.1038/s41587-023-01953-y](https://doi.org/10.1038/s41587-023-01953-y)
+- **RGI / CARD**: Alcock BP, *et al.* CARD 2023: expanded curation, support for machine learning, and resistome prediction at the Comprehensive Antibiotic Resistance Database. *Nucleic Acids Res* 2023;51(D1):D690–D699. doi: [10.1093/nar/gkac920](https://doi.org/10.1093/nar/gkac920)
+- **antiSMASH**: Blin K, *et al.* antiSMASH 8.0: extended gene cluster detection capabilities and analyses of chemistry, enzymology, and regulation. *Nucleic Acids Res* 2025;53(W1):W32–W38. doi: [10.1093/nar/gkaf334](https://doi.org/10.1093/nar/gkaf334)
+
+**Functional profiling and inference**
+- **HUMAnN 3**: Beghini F, *et al.* Integrating taxonomic, functional, and strain-level profiling of diverse microbial communities with bioBakery 3. *eLife* 2021;10:e65088. doi: [10.7554/eLife.65088](https://doi.org/10.7554/eLife.65088)
+- **Microbial Load Predictor**: Nishijima S, *et al.* Fecal microbial load is a major determinant of gut microbiome variation and a confounder for disease associations. *Cell* 2025;188(1):222–236.e15. doi: [10.1016/j.cell.2024.10.022](https://doi.org/10.1016/j.cell.2024.10.022)
+
+**Reference databases.** Cite the databases too, for example GTDB (used by SingleM and Sylph), UniRef (HUMAnN), MIBiG (antiSMASH), UHGV (Sylph viral) and the HPRC (NoHuman). Each database's licence and source is listed in [LICENSE](LICENSE) and [docs/database_info.txt](docs/database_info.txt).
+
+### Changes between versions
+See [CHANGELOG.md](CHANGELOG.md).
 
 ### Things to note
 - OpusTaxa currently only accepts paired reads.<br>
