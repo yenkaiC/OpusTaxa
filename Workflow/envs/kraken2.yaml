@@ -5,4 +5,4 @@ channels:
     - defaults
 dependencies:
     - kraken2=2.1.6
-    - bracken
+    - bracken=3.1
