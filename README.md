@@ -17,7 +17,7 @@ OpusTaxa has built‑in integration with the Sequence Read Archive (SRA) API, wh
     - Quality control reports at each step (raw, trimmed and filter)
     - Aggregates FastQC reports with [MultiQC](https://github.com/MultiQC/MultiQC)
     - Coverage/redundancy estimation with [Nonpareil](https://github.com/lmrodriguezr/nonpareil)
-    - Per-sample **QC report** (PDF + tables) grading every sample PASS / WARN / FAIL ([guide](docs/qc_report.md))
+    - Per-sample **QC report** ([guide](docs/qc_report.md))
 5. **Taxonomic Profiling** with
     - [Metaphylan](https://github.com/biobakery/MetaPhlAn)
     - [SingleM](https://wwood.github.io/singlem/)
