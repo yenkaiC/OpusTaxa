@@ -124,13 +124,15 @@ TYPE_LABEL = {("sample", "default"): "sample",
 # Metric catalogue: key -> (label, group, kind, description)
 # kind: int, pct, float, bool, mb
 # ─────────────────────────────────────────────────────────────────────────────
-GROUP_ORDER = ["Reads & trimming (fastp)", "Host removal (NoHuman)", "Sequencing coverage (Nonpareil)",
+CUSTOM_HOST_GROUP = "Host removal (custom depletion, Deacon)"
+GROUP_ORDER = ["Reads & trimming (fastp)", "Host removal (NoHuman)", CUSTOM_HOST_GROUP,
+               "Sequencing coverage (Nonpareil)",
                "Microbial fraction (SingleM)",
                "Taxonomic profiling", "Contamination & controls", "Profiler concordance",
                "Assembly (metaSPAdes)"]
 
 
-def metric_catalogue(profilers_run, host_run=True):
+def metric_catalogue(profilers_run, host_run=True, host_tool="nohuman"):
     cat = {
         "raw_read_pairs": ("Raw read pairs", "Reads & trimming (fastp)", "int",
                            "Read pairs in the raw FASTQ (FastQC total sequences, R1)."),
@@ -195,6 +197,20 @@ def metric_catalogue(profilers_run, host_run=True):
                                      "Profiler concordance", "float",
                                      f"Genus-level Bray-Curtis between {PROFILER_LABEL[a]} "
                                      f"and {PROFILER_LABEL[b]}.")
+    if host_tool == "custom":
+        # host_removal: custom - Deacon removed reads matching the user's list
+        g = CUSTOM_HOST_GROUP
+        cat["host_pct"] = ("Reads removed (%)", g, "pct",
+                           "Percentage of reads removed by Deacon because they matched the custom "
+                           "depletion list (see the Custom depletion section).")
+        cat["host_removed_read_pairs"] = ("Read pairs after depletion", g, "int",
+                                          "Read pairs remaining after custom depletion.")
+        cat["host_removed_r1_r2_match"] = ("Depleted R1/R2 match", g, "bool",
+                                           "R1 and R2 after custom depletion contain the same number "
+                                           "of reads.")
+        cat["final_read_pairs"] = ("Read pairs after depletion", g, "int",
+                                   "Read pairs passed on to the profilers and assembler, after custom "
+                                   "depletion with Deacon. This is the main read-depth gate.")
     # These duplicate final_read_pairs, which is the one that is graded and shown
     cat.pop("host_removed_read_pairs" if host_run else "clean_read_pairs", None)
     if not host_run:
@@ -345,6 +361,29 @@ def parse_nohuman_summary(path):
             "nohuman_nonhuman_reads": to_float(r.get("nonhuman_reads")),
         }
     return out
+
+
+def parse_custom_depletion_summary(path):
+    """custom_depletion_summary.tsv: sample, total_reads, removed_reads, removed_percent, kept_reads."""
+    if not exists(path):
+        return {}
+    df = pd.read_csv(path, sep="\t", dtype=str)
+    out = {}
+    for _, r in df.iterrows():
+        kept = to_float(r.get("kept_reads"))
+        out[str(r.get("sample"))] = {
+            "removed_pct": to_float(r.get("removed_percent")),
+            # Deacon counts R1 and R2 reads separately
+            "kept_pairs": kept / 2 if not np.isnan(kept) else np.nan,
+        }
+    return out
+
+
+def read_custom_depletion_manifest(path):
+    """item, type, source, description, minimizers (last row = the combined index)."""
+    if not path or not exists(path):
+        return pd.DataFrame()
+    return pd.read_csv(path, sep="\t", dtype=str).fillna("")
 
 
 def parse_mpa_style(path, min_pct):
@@ -620,7 +659,8 @@ def collect(sources, settings, samples):
                 r["clean_r1_r2_match"] = fp["fastp_clean_r1"] == fp["fastp_clean_r2"]
 
     # NoHuman
-    host_run = "fastqc_host_removed" in sources or "nohuman_summary" in sources
+    host_run = ("fastqc_host_removed" in sources or "nohuman_summary" in sources
+                or "custom_depletion_summary" in sources)
     if "nohuman_summary" in sources:
         nh = parse_nohuman_summary(next(iter(sources["nohuman_summary"].values())))
         for s in samples:
@@ -629,8 +669,18 @@ def collect(sources, settings, samples):
                 if np.isnan(rows[s].get("host_removed_read_pairs", np.nan)):
                     rows[s]["host_removed_read_pairs"] = nh[s]["nohuman_nonhuman_reads"]
 
+    # Custom depletion (Deacon)
+    if "custom_depletion_summary" in sources:
+        cd = parse_custom_depletion_summary(next(iter(sources["custom_depletion_summary"].values())))
+        for s in samples:
+            if s in cd:
+                rows[s]["host_pct"] = cd[s]["removed_pct"]
+                if np.isnan(rows[s].get("host_removed_read_pairs", np.nan)):
+                    rows[s]["host_removed_read_pairs"] = cd[s]["kept_pairs"]
+
     # Reads available for analysis (none when the run started from assemblies)
-    read_sources = ("fastp_log", "fastqc_raw", "fastqc_clean", "fastqc_host_removed", "nohuman_summary")
+    read_sources = ("fastp_log", "fastqc_raw", "fastqc_clean", "fastqc_host_removed", "nohuman_summary",
+                    "custom_depletion_summary")
     for s, r in rows.items():
         if not any(k in sources for k in read_sources):
             break
@@ -1019,7 +1069,8 @@ START_LABELS = {
 }
 
 
-def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary, environmental, kitome_on):
+def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary, environmental, kitome_on,
+                  custom_depletion=None):
     fig = rep.new_page(rep.section("Summary"))
     counts = summary["status"].value_counts()
     ax = fig.add_axes([0.04, 0.08, 0.92, 0.78])
@@ -1045,8 +1096,13 @@ def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary,
                 ("Working directory", run_info["workdir"])]
     if run_info.get("version"):
         run_rows.append(("OpusTaxa version", run_info["version"]))
-    run_rows += [("Mode", "Environmental (no host removal)" if environmental
-                  else "Host-associated (host reads removed with NoHuman)")]
+    if custom_depletion:
+        mode = ("Environmental, with custom depletion (Deacon)" if environmental
+                else "Custom depletion: reads removed with Deacon instead of NoHuman")
+    else:
+        mode = ("Environmental (no host removal)" if environmental
+                else "Host-associated (host reads removed with NoHuman)")
+    run_rows += [("Mode", mode)]
     if run_info.get("start_from", "raw") in START_LABELS:
         run_rows.append(("Started from", START_LABELS[run_info["start_from"]]))
     run_rows += [
@@ -1054,6 +1110,10 @@ def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary,
                              + (", " + ", ".join(ctrl) if ctrl else "")),
                  ("Modules reported", ", ".join(modules_run) or "none"),
                  ("Modules not run", ", ".join(modules_skipped) or "none")]
+    if custom_depletion:
+        man = custom_depletion.get("manifest_df")
+        items = [] if man is None or man.empty else list(man["item"][man["item"] != "combined index"])
+        run_rows.append(("Removed reads matching", ", ".join(items) or "see the Custom depletion section"))
     if primary:
         use = "kit-contaminant and negative-control comparisons" if kitome_on \
             else "negative-control comparisons"
@@ -1245,6 +1305,26 @@ def notes_page(rep, df, cat, settings, primary):
               subtitle="Limits are set under qc_report_settings in config.yaml.", max_lines=28)
 
 
+def custom_depletion_page(rep, custom_depletion):
+    """What the custom depletion index removes, and how it was applied."""
+    man = custom_depletion.get("manifest_df")
+    if man is None or man.empty:
+        return
+    tdf = man.copy()
+    tdf["what"] = [(f"{d} ({s})" if d and s and s not in d else d or s)
+                   for d, s in zip(tdf["description"], tdf["source"])]
+    tdf["minimizers"] = [fmt_num(to_float(v), "int") if v else "" for v in tdf["minimizers"]]
+    subtitle = (f"Deacon removes read pairs together: a pair was removed when it shared at least "
+                f"{custom_depletion.get('abs_threshold', 2)} minimizers, and at least "
+                f"{100 * float(custom_depletion.get('rel_threshold', 0.01)):g}% of its minimizers, with "
+                f"the combined index (k=31, w=15). Removed reads were "
+                f"{'kept in Data/CustomDepletion/removed/' if custom_depletion.get('keep_removed') else 'not kept'}.")
+    rep.table(rep.section("Custom depletion"), tdf,
+              [("item", "Item", 0.17, 28, "left"), ("type", "Type", 0.18, 30, "left"),
+               ("what", "Sequence", 0.53, 92, "left"), ("minimizers", "Minimizers", 0.12, None, "right")],
+              subtitle=subtitle, max_lines=28)
+
+
 def versions_pages(rep, path):
     if not exists(path):
         return
@@ -1275,7 +1355,7 @@ def read_version(path):
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 def main(sources, settings, outdir, outputs=None, workdir=None, environmental=False, skip_dir=None,
-         versions=None, start_from="raw"):
+         versions=None, start_from="raw", custom_depletion=None):
     base = deep_merge(DEFAULTS, ENVIRONMENTAL_DEFAULTS) if environmental else DEFAULTS
     settings = deep_merge(base, settings or {})
     os.makedirs(outdir, exist_ok=True)
@@ -1296,7 +1376,11 @@ def main(sources, settings, outdir, outputs=None, workdir=None, environmental=Fa
     primary = settings.get("primary_profiler", "auto")
     if primary == "auto" or primary not in profilers_run:
         primary = profilers_run[0] if profilers_run else None
-    cat = metric_catalogue(profilers_run, host_run)
+    host_tool = "custom" if "custom_depletion_summary" in sources else "nohuman"
+    cat = metric_catalogue(profilers_run, host_run, host_tool)
+    if custom_depletion:
+        custom_depletion = dict(custom_depletion)
+        custom_depletion["manifest_df"] = read_custom_depletion_manifest(custom_depletion.get("manifest"))
 
     df, summary = evaluate(df, cat, types, type_source, settings, genus_profiles, primary, skips)
     keep = [m for m in cat if m in df.columns and df[m].notna().any()]
@@ -1322,16 +1406,20 @@ def main(sources, settings, outdir, outputs=None, workdir=None, environmental=Fa
                 "start_from": start_from}
     nohuman_run = host_run if start_from == "raw" else "nohuman_summary" in sources
     module_names = [("fastp", "fastp_log" in sources),
-                    ("NoHuman", nohuman_run),
+                    ("NoHuman", nohuman_run and host_tool == "nohuman"),
                     ("Nonpareil", "nonpareil" in sources),
                     ("SingleM microbial fraction", "singlem_spf" in sources)]
     module_names += [(PROFILER_LABEL[p], p in profilers_run) for p in PROFILER_ORDER]
     module_names += [("profiler comparison", len(profilers_run) >= 2),
                      ("Assembly (imported)" if start_from == "assembly" else "metaSPAdes",
                       "assembly" in sources)]
+    if host_tool == "custom":
+        module_names.insert(2, ("custom depletion (Deacon)", True))
     modules_run = [m for m, on in module_names if on]
     modules_skipped = [m for m, on in module_names if not on]
-    if environmental and "NoHuman" in modules_skipped:
+    if host_tool == "custom" and "NoHuman" in modules_skipped:
+        modules_skipped[modules_skipped.index("NoHuman")] = "NoHuman (replaced by custom depletion)"
+    elif environmental and "NoHuman" in modules_skipped:
         modules_skipped[modules_skipped.index("NoHuman")] = "NoHuman (environmental mode)"
     if start_from != "raw":
         earlier = "not re-run; this run started from kept files"
@@ -1340,7 +1428,7 @@ def main(sources, settings, outdir, outputs=None, workdir=None, environmental=Fa
 
     rep = Report(out_pdf, run_info)
     overview_page(rep, summary, run_info, modules_run, modules_skipped, primary, environmental,
-                  bool(settings.get("kitome_check", True)))
+                  bool(settings.get("kitome_check", True)), custom_depletion)
 
     order = summary.assign(r=summary["status"].map(STATUS_RANK), o=range(len(summary))).sort_values(
         ["r", "o"], ascending=[False, True])
@@ -1392,6 +1480,8 @@ def main(sources, settings, outdir, outputs=None, workdir=None, environmental=Fa
                   status_col="status", max_lines=42 if big else 28, font=6.5 if big else 7.5)
 
     figure_pages(rep, df, summary, cat, settings, host_run)
+    if custom_depletion:
+        custom_depletion_page(rep, custom_depletion)
     notes_page(rep, df, cat, settings, primary)
     versions_pages(rep, versions)
     rep.close()
@@ -1408,7 +1498,8 @@ if "snakemake" in globals():
          outdir=os.path.dirname(str(smk.output.pdf)),
          outputs={k: str(v) for k, v in smk.output.items()},
          environmental=bool(p.environmental), skip_dir=p.skip_dir, versions=p.versions,
-         start_from=str(getattr(p, "start_from", "raw") or "raw"))
+         start_from=str(getattr(p, "start_from", "raw") or "raw"),
+         custom_depletion=dict(getattr(p, "custom_depletion", {}) or {}) or None)
 elif __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1418,6 +1509,7 @@ elif __name__ == "__main__":
     ap.add_argument("--environmental", action="store_true")
     ap.add_argument("--start-from", default="raw",
                     choices=["raw", "trimmed", "host_removed", "assembly"])
+    ap.add_argument("--custom-depletion", help="JSON: manifest path, abs_threshold, rel_threshold, keep_removed")
     ap.add_argument("--skip-dir", default="Reports/Skipped")
     ap.add_argument("--versions", default="Data/opustaxa_versions.txt")
     a = ap.parse_args()
@@ -1427,5 +1519,9 @@ elif __name__ == "__main__":
     if a.settings:
         with open(a.settings) as fh:
             st = json.load(fh)
+    cd_opts = None
+    if a.custom_depletion:
+        with open(a.custom_depletion) as fh:
+            cd_opts = json.load(fh)
     main(src, st, a.outdir, environmental=a.environmental, skip_dir=a.skip_dir, versions=a.versions,
-         start_from=a.start_from)
+         start_from=a.start_from, custom_depletion=cd_opts)

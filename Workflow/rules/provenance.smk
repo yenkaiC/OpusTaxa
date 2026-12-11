@@ -16,6 +16,8 @@ def provenance_db_inputs(wildcards=None):
     needed = []
     if run_nohuman:
         needed.append(nohumanDB_dir + "/taxo.k2d")
+    if run_custom_depletion:
+        needed.append(CUSTOM_DEPLETION_MANIFEST)
     if run_metaphlan or run_strainphlan or run_humann:
         needed.append(metaphlanDB_dir + "/.download_complete")
     if run_singlem:
@@ -58,6 +60,7 @@ rule write_provenance:
             "fastp": run_fastp,
             "fastqc": bool(READ_STAGES),
             "nohuman": run_nohuman,
+            **({"custom_depletion": True} if run_custom_depletion else {}),
             "download_sra": download_sra,
             "nonpareil": run_nonpareil,
             "metaphlan": run_metaphlan,
@@ -84,6 +87,7 @@ rule write_provenance:
             "antismash": "bundled with the antiSMASH release above",
             "genomad":   "latest at time of download",
             "sylph":     SYLPH_DB_NAME + " + " + SYLPH_TAX_NAME,
+            "custom_depletion": CUSTOM_DEPLETION_MANIFEST if run_custom_depletion else "",
         },
         settings = {
             "snakemake_version": SNAKEMAKE_VERSION,
@@ -91,6 +95,9 @@ rule write_provenance:
             "input directory":   contigs_input_dir if START_FROM == "assembly" else input_dir,
             "reads analysed":    reads_dir if READ_STAGES else "none (started from assemblies)",
             "environmental mode": environmental,
+            **({"host removal": "custom depletion with Deacon ("
+                                + ", ".join(c["item"] for c in CUSTOM_DEPLETION_COMPONENTS) + ")"}
+               if run_custom_depletion else {}),
             "SRA download":      download_sra,
             "MetaPhlAn index":   METAPHLAN_INDEX,
         },

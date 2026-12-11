@@ -12,12 +12,20 @@ Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusT
   - Assemblies are recognised as metaSPAdes folders, MEGAHIT folders, or one FASTA per sample (`.fasta`, `.fa`, `.fna`, optionally gzipped), and are linked into `Data/MetaSPAdes/` by a new `import_assemblies` step.
   - FastQC and MultiQC run only on the read stages present; the QC report and `opustaxa_versions.txt` record the starting point.
 - New guide with a hands-on tutorial: `docs/starting_points.md`.
+- **Custom depletion** (`host_removal: custom`). Removes reads matching your own list with [Deacon](https://github.com/bede/deacon), in place of NoHuman:
+  - presets `human`, `mouse` (Deacon's prebuilt pangenome indexes) and `phix` (bundled);
+  - your own FASTA files and NCBI assembly accessions (downloaded automatically);
+  - existing Deacon indexes.
+
+  Everything listed is merged into one cached index, and every downstream module uses the cleaned reads. The QC report lists what was removed against and grades the percentage removed; the versions file records each item. Guide: `docs/custom_depletion.md`.
+- New container and conda environment `deacon` (Deacon 0.20.0 + NCBI datasets).
 
 ### Changed
 - `opustaxa_versions.txt` now lists fastp and FastQC/MultiQC under "Modules enabled", and as not run when the run started after them.
 
 ### Upgrade notes
 - The default (`start_from: raw`) plans exactly the same jobs as before. On an existing results folder, the next run re-makes only the MultiQC reports, `opustaxa_versions.txt` and the QC report (a few seconds), because their settings changed.
+- NoHuman remains the default host removal; with `host_removal: nohuman` the jobs, QC report and versions file are the same as before custom depletion was added.
 
 ## [0.6.1] - 2026-12-11
 

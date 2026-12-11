@@ -50,15 +50,16 @@ rule fastp_qc:
         fastqc --outdir {params} {input} > {log} 2>&1
         """
 
-## Declare FastQC inputs, outputs and shellscript for NoHuman outputs
+## Declare FastQC inputs, outputs and shellscript for host-removed reads
+## (NoHuman output, or custom depletion output with host_removal: custom)
 rule nohuman_qc:
     input:
         host_removed_dir + "/{sample}_{read}_001.fastq.gz"
     output:
-        nohuman_qc_dir + "/{sample}_{read}_001_fastqc.html",
-        nohuman_qc_dir + "/{sample}_{read}_001_fastqc.zip"
+        host_qc_dir + "/{sample}_{read}_001_fastqc.html",
+        host_qc_dir + "/{sample}_{read}_001_fastqc.zip"
     params:
-        nohuman_qc_dir
+        host_qc_dir
     conda: 
         '../envs/fastqc.yaml'
     container:
@@ -66,7 +67,7 @@ rule nohuman_qc:
     threads: get_threads("fastqc")
     priority: 50
     log:
-        log_dir + "/fastqc/nohuman/{sample}_{read}.log"
+        log_dir + "/fastqc/" + host_qc_name + "/{sample}_{read}.log"
     resources:
         mem_mb = get_mem("nohuman_qc"),
         runtime = 80
@@ -82,7 +83,7 @@ rule nohuman_qc:
 MULTIQC_STAGES = {
     "raw":          (raw_qc_dir,     "raw_multiqc_report.html"),
     "trimmed":      (fastp_qc_dir,   "fastp_multiqc_report.html"),
-    "host_removed": (nohuman_qc_dir, "nohuman_multiqc_report.html"),
+    "host_removed": (host_qc_dir,    host_qc_name + "_multiqc_report.html"),
 }
 multiqc_reports = [multiqc_dir + "/" + MULTIQC_STAGES[st][1] for st in READ_STAGES]
 

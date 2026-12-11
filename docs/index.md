@@ -110,6 +110,7 @@ Run Snakemake from the login node inside a `screen` or `tmux` session so it keep
 |--------|------|---------|
 | Quality control | fastp | On |
 | Host read removal | NoHuman | On (skipped with environmental=true) |
+| Custom read removal (instead of NoHuman) | [Deacon](custom_depletion.md) | Off (`host_removal=custom`) |
 | QC reports | FastQC + MultiQC | On |
 | Sequencing coverage | Nonpareil | On |
 | Per-sample QC report | [OpusTaxa QC report](qc_report.md) | On |
@@ -207,5 +208,6 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [Viruses and plasmids with geNomad](genomad.md)
 - [The QC report](qc_report.md)
 - [Starting from kept reads or assemblies](starting_points.md)
+- [Custom depletion: choose what to remove](custom_depletion.md)
 - [Configuring OpusTaxa](configuration.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)

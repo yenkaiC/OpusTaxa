@@ -30,10 +30,12 @@ def _qc_report_sources():
         src["fastqc_clean"] = {s: [f"{fastp_qc_dir}/{s}_R1_001_fastqc.zip",
                                    f"{fastp_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
     if "host_removed" in READ_STAGES:
-        src["fastqc_host_removed"] = {s: [f"{nohuman_qc_dir}/{s}_R1_001_fastqc.zip",
-                                          f"{nohuman_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
+        src["fastqc_host_removed"] = {s: [f"{host_qc_dir}/{s}_R1_001_fastqc.zip",
+                                          f"{host_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
     if run_nohuman:
         src["nohuman_summary"] = {"_all": nohuman_dir + "/nohuman_summary.tsv"}
+    if run_custom_depletion:
+        src["custom_depletion_summary"] = {"_all": CUSTOM_DEPLETION_SUMMARY}
     if run_nonpareil:
         src["nonpareil"] = {"_all": nonpareil_report_dir + "/table/nonpareil_summary.tsv"}
     if run_singlem:
@@ -61,6 +63,8 @@ def _qc_report_inputs(wildcards):
             files.extend(v if isinstance(v, list) else [v])
     if QC_REPORT_SETTINGS.get("sample_types"):
         files.append(QC_REPORT_SETTINGS["sample_types"])
+    if run_custom_depletion:
+        files.append(CUSTOM_DEPLETION_MANIFEST)
     return sorted(set(files))
 
 
@@ -79,7 +83,13 @@ rule qc_report:
         environmental = environmental,
         start_from = START_FROM,
         skip_dir = SKIP_dir,
-        versions = versions_file
+        versions = versions_file,
+        # Only present with host_removal: custom, so NoHuman runs are unchanged
+        **({"custom_depletion": {"manifest": CUSTOM_DEPLETION_MANIFEST,
+                                 "abs_threshold": DEACON_ABS,
+                                 "rel_threshold": DEACON_REL,
+                                 "keep_removed": CUSTOM_DEPLETION_KEEP_REMOVED}}
+           if run_custom_depletion else {})
     conda:
         workflow.basedir + "/Workflow/envs/qc_report.yaml"
     container:

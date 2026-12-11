@@ -42,6 +42,8 @@ TOOLS = [
     ("FastQC",      "fastqc",       "fastqc.yaml",      "fastqc",       "fastqc"),
     ("MultiQC",     "fastqc",       "multiqc.yaml",     "multiqc",      "multiqc"),
     ("NoHuman",     "nohuman",      "nohuman.yaml",     "nohuman",      "nohuman"),
+    ("Deacon",      "custom_depletion", "deacon.yaml",  "deacon",       "deacon"),
+    ("NCBI datasets", "custom_depletion", "deacon.yaml", "ncbi-datasets-cli", "deacon"),
     ("SRA tools",   "download_sra", "sra.yaml",         "sra-tools",    "sra"),
     ("Nonpareil",   "nonpareil",    "nonpareil.yaml",   "nonpareil",    "nonpareil"),
     ("MetaPhlAn",   "metaphlan",    "metaphlan.yaml",   "metaphlan",    "metaphlan"),
@@ -176,6 +178,29 @@ def db_nohuman(db_dir, declared):
     return installed, wanted
 
 
+def db_custom_depletion(db_dir, declared):
+    """declared = the manifest written by custom_depletion_manifest."""
+    if not declared or not os.path.exists(declared):
+        return "index not built yet", declared or os.path.join(db_dir, "deacon")
+    parts, combined = [], ""
+    with open(declared) as fh:
+        next(fh, None)
+        for line in fh:
+            f = (line.rstrip("\n").split("\t") + [""] * 5)[:5]
+            item, kind, source, desc, n = f
+            if item == "combined index":
+                combined = source
+                continue
+            if kind.startswith("preset"):
+                label = f"{item} ({source})"            # e.g. human (panhuman-1)
+            elif kind == "NCBI accession" and desc:
+                label = f"{item} ({desc})"              # e.g. GCF_... (Mus musculus (GRCm39))
+            else:
+                label = source                          # file or user index: full path
+            parts.append(f"{label}, {n} minimizers" if n else label)
+    return "; ".join(parts), combined or declared
+
+
 def db_metaphlan(db_dir, declared):
     root = os.path.join(db_dir, "metaphlan")
     found = sorted({os.path.basename(p).split(".")[0]
@@ -300,6 +325,7 @@ def db_sylph(db_dir, declared):
 # name, flag that enables it, declared-key, inspector
 DATABASES = [
     ("NoHuman (host removal)",       "nohuman",     "nohuman",      db_nohuman),
+    ("Custom depletion (Deacon)",    "custom_depletion", "custom_depletion", db_custom_depletion),
     ("MetaPhlAn (ChocoPhlAn SGB)",   "metaphlan",   "metaphlan",    db_metaphlan),
     ("SingleM (metapackage)",        "singlem",     "singlem",      db_singlem),
     ("Kraken2 / Bracken",            "kraken2",     "kraken2",      db_kraken2),
@@ -372,7 +398,8 @@ def build(repo, output, db_dir, enabled, declared, containers, settings,
     skipped = []
     for label, flag, env_file, package, container_key in TOOLS:
         if flag is not None and not enabled.get(flag, False):
-            skipped.append(label)
+            if flag != "custom_depletion":          # optional alternative to NoHuman: not listed unless used
+                skipped.append(label)
             continue
         pins = read_pins(os.path.join(repo, "Workflow", "envs", env_file))
         version_text = pins.get((package or "").lower(), "unpinned")

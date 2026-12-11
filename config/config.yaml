@@ -5,6 +5,7 @@ inputContigsDirectory: ""  # assemblies for start_from: assembly (default: metas
 rawFastQDirectory: Data/Raw_FastQ
 trimmedFastQDirectory: Data/FastP
 nohumanDirectory: Data/NoHuman
+customDepletionDirectory: Data/CustomDepletion
 metaphlanDirectory: Data/Metaphlan
 singlemDirectory: Data/SingleM
 kraken2Directory: Data/Kraken2
@@ -36,6 +37,7 @@ test_mode: false
 download_sra: false
 sra_validate: true
 environmental: false
+host_removal: nohuman    # nohuman (default) | custom = remove your own list with Deacon (see custom_depletion below)
 metaphlan: false
 singlem: false
 kraken2: false
@@ -58,6 +60,7 @@ qc_report: true          # per-sample QC report (PDF + TSV) at the end of every 
 threads:
   fastp: 10
   nohuman: 8
+  deacon: 8
   fastqc: 8
   metaphlan: 8
   singlem: 10
@@ -128,11 +131,30 @@ params:
   nohuman:
     confidence: 0.0            # -C/--conf, Kraken2 minimum confidence score (0-1)
 
+  # Deacon (host_removal: custom)
+  deacon:
+    abs_threshold: 2           # -a, minimum minimizer hits for a read to be removed
+    rel_threshold: 0.01        # -r, minimum fraction of a read's minimizers that must hit
+
   genomad:
     splits: 8                  # --splits, number of splits for database search
     min_score: 0.7             # --min-score, minimum confidence score (0-1)
     min_number_genes: 1        # --min-number-genes, minimum genes to classify as plasmid/virus
 
+
+# ==============================================================================
+# Custom depletion (only used when host_removal: custom) — docs/custom_depletion.md
+# ==============================================================================
+# Deacon removes reads matching everything listed here, in place of NoHuman.
+# Items are combined: list all you need. Include "human" unless you are sure
+# your samples hold no human DNA (handling adds some to most samples).
+custom_depletion:
+  presets: [human]             # human, mouse, phix
+  genomes: []                  # FASTA files and/or NCBI assembly accessions, e.g.
+                               #   - refs/my_host_plant.fasta
+                               #   - GCF_000001635.27
+  index: ""                    # advanced: existing Deacon index file(s) to add as they are
+  keep_removed: false          # also write the removed reads to Data/CustomDepletion/removed/
 
 # --- QC report settings (all optional; anything left out uses the default) ---
 qc_report_settings:
@@ -232,3 +254,4 @@ containers:
   sylph: "oras://quay.io/yenkai_chen_id/opustaxa_sylph:0.0.2"
   genomad:    "oras://quay.io/yenkai_chen_id/opustaxa_genomad:0.0.5"
   qc_report:  "oras://quay.io/yenkai_chen_id/opustaxa_qc_report:0.0.6"
+  deacon:     "oras://quay.io/yenkai_chen_id/opustaxa_deacon:0.0.7"

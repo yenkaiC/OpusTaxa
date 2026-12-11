@@ -37,6 +37,7 @@ Database/
 ├── humann/                 # HUMAnN (~52 GB)
 ├── card/                   # RGI / CARD (~16 GB)
 ├── antismash/              # antiSMASH (~9 GB)
+├── deacon/                 # custom depletion only (human 3.3 GB, mouse 4.4 GB)
 ├── genomad/                # geNomad (~1 GB download)
 └── sylph/                  # Sylph (~25 GB; ~29 GB more with sylph_strain)
 ```
@@ -89,6 +90,7 @@ snakemake --use-conda --cores 1 --config databaseDirectory=/path/to/shared_DB \
 | geNomad | `dl_genomad_db` |
 | Sylph | `dl_sylph_DB`, `dl_sylph_tax`, `dl_sylph_viral_DB` |
 | Sylph strain | `dl_sylph_strain_DB` |
+| Custom depletion (Deacon) | `deacon_index_combine` (fetches, downloads and builds everything in your list) |
 
 ### If you use containers
 
@@ -106,6 +108,7 @@ Every module is a `true`/`false` flag. The defaults live in the `# Flags` block 
 ```yaml
 start_from: raw         # raw | trimmed | host_removed | assembly; see starting_points.md
 environmental: false    # true = host-free samples (soil, water); skips NoHuman
+host_removal: nohuman   # or custom: remove your own list with Deacon (see below)
 nonpareil: true         # sequencing coverage estimate
 qc_report: true         # per-sample QC report at the end of the run
 metaphlan: false
@@ -131,7 +134,7 @@ snakemake --use-conda --cores 16 \
     --config kraken2=true humann=true metaspades=true rgi=true
 ```
 
-fastp, FastQC and MultiQC always run, and NoHuman runs unless `environmental: true`. They are the preprocessing backbone, and everything else depends on their output. The exception is a run that starts from reads or assemblies kept from an earlier run (`start_from`), which skips the steps already done; see [Starting from kept reads or assemblies](starting_points.md). Nonpareil and the QC report are on by default but can be switched off. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
+fastp, FastQC and MultiQC always run, and NoHuman runs unless `environmental: true`. They are the preprocessing backbone, and everything else depends on their output. The exception is a run that starts from reads or assemblies kept from an earlier run (`start_from`), which skips the steps already done; see [Starting from kept reads or assemblies](starting_points.md). Nonpareil and the QC report are on by default but can be switched off. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md). To remove something other than human reads (mouse, phiX, your own genomes), set `host_removal: custom`: Deacon then runs in NoHuman's place. See [Custom depletion](custom_depletion.md).
 
 Some modules depend on others. Anything contig-based (RGI, antiSMASH, Prodigal-gv, [geNomad](genomad.md)) needs `metaspades=true`, [StrainPhlAn](strainphlan.md) needs `metaphlan=true`, and Bracken comes with `kraken2=true`.
 
@@ -192,6 +195,10 @@ params:
 
   nohuman:
     confidence: 0.0            # -C/--conf, Kraken2 minimum confidence (0-1)
+
+  deacon:                      # only with host_removal: custom
+    abs_threshold: 2
+    rel_threshold: 0.01
 
   genomad:
     splits: 8
@@ -283,4 +290,5 @@ snakemake --workflow-profile config/slurm \
 - [Running on Flinders DeepThought](deepthought.md)
 - [The QC report](qc_report.md)
 - [Starting from kept reads or assemblies](starting_points.md)
+- [Custom depletion: choose what to remove](custom_depletion.md)
 - [What is Snakemake?](snakemake.md)

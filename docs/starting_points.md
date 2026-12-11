@@ -112,6 +112,8 @@ snakemake --use-conda --cores 16 --config start_from=trimmed metaphlan=true
 
 **Environmental samples.** Environmental runs have no host-removal step, so their fastp reads are already analysis-ready. Use `start_from=trimmed environmental=true`. (`host_removed` with `environmental=true` is treated the same way, and OpusTaxa prints a note saying so.)
 
+**Custom depletion.** If your kept reads came from a run with `host_removal: custom` ([Custom depletion](custom_depletion.md)), set `host_removal=custom` again: `start_from=host_removed` then reads from `Data/CustomDepletion` by default, and FastQC goes to `Step_3_CustomDepletion`. With `start_from=trimmed`, Deacon runs on the kept trimmed reads in NoHuman's place.
+
 
 ## Tutorial: rerun from assemblies
 
