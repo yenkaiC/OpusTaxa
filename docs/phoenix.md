@@ -181,6 +181,8 @@ snakemake --workflow-profile config/phoenix \
 
 If the dry run still lists a `dl_*` rule, its database is missing. Go back to step 6 for that rule. Otherwise it will be sent to an offline compute node and fail.
 
+To rerun later from reads or assemblies you kept (for example only `Data/NoHuman`), add `start_from=host_removed` (or `trimmed`, `assembly`) to `--config`. See [Starting from kept reads or assemblies](starting_points.md).
+
 When the run finishes, check `Reports/QC_Report/OpusTaxa_QC_report.pdf` first. It grades every sample PASS, WARN or FAIL.
 
 

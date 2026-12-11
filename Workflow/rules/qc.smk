@@ -27,7 +27,7 @@ rule raw_qc:
 ## Declare FastQC inputs, outputs and shellscript for FastP outputs
 rule fastp_qc:
     input:
-        clean_dir + "/{sample}_{read}_001.fastq.gz"
+        trimmed_dir + "/{sample}_{read}_001.fastq.gz"
     output:
         fastp_qc_dir + "/{sample}_{read}_001_fastqc.html",
         fastp_qc_dir + "/{sample}_{read}_001_fastqc.zip"
@@ -53,7 +53,7 @@ rule fastp_qc:
 ## Declare FastQC inputs, outputs and shellscript for NoHuman outputs
 rule nohuman_qc:
     input:
-        nohuman_dir + "/{sample}_{read}_001.fastq.gz"
+        host_removed_dir + "/{sample}_{read}_001.fastq.gz"
     output:
         nohuman_qc_dir + "/{sample}_{read}_001_fastqc.html",
         nohuman_qc_dir + "/{sample}_{read}_001_fastqc.zip"
@@ -77,39 +77,41 @@ rule nohuman_qc:
         """
 
 ## MultiQC
-# Takes in FastQC results from the raw, fastp, and nohuman data and summarises QC results
-rule multi_qc:
-    input:
-        raw_fastqc = expand(raw_qc_dir + "/{sample}_{read}_001_fastqc.zip", 
-                           sample=SAMPLES, read=["R1", "R2"]),
-        fastp_fastqc = expand(fastp_qc_dir + "/{sample}_{read}_001_fastqc.zip", 
-                             sample=SAMPLES, read=["R1", "R2"]),
-        nohuman_fastqc = expand(nohuman_qc_dir + "/{sample}_{read}_001_fastqc.zip", 
-                             sample=SAMPLES, read=["R1", "R2"]) if run_nohuman else []
-    output: 
-        multiqc_dir + "/raw_multiqc_report.html",
-        multiqc_dir + "/fastp_multiqc_report.html",
-        multiqc_dir + "/nohuman_multiqc_report.html" if run_nohuman else []
-    priority: 45
-    params:
-        outdir = multiqc_dir,
-        run_nohuman = run_nohuman
-    conda:
-        '../envs/multiqc.yaml'
-    container:
-        get_container("multiqc")
-    threads: 4
-    log:
-        log_dir + "/multiqc/multiqc.log"
-    resources:
-        mem_mb = get_mem("multi_qc"),
-        runtime = 80
-    shell:
-        """
-        mkdir -p $(dirname {log})
-        multiqc {raw_qc_dir} -o {params.outdir} -n raw_multiqc_report.html --force > {log} 2>&1
-        multiqc {fastp_qc_dir} -o {params.outdir} -n fastp_multiqc_report.html --force >> {log} 2>&1
-        if [ "{params.run_nohuman}" = "True" ]; then
-            multiqc {nohuman_qc_dir} -o {params.outdir} -n nohuman_multiqc_report.html --force >> {log} 2>&1
-        fi
-        """
+# One report per read stage present in this run (READ_STAGES, set in initialise.smk):
+# raw, fastp-trimmed and host-removed. Runs that start from kept reads have fewer.
+MULTIQC_STAGES = {
+    "raw":          (raw_qc_dir,     "raw_multiqc_report.html"),
+    "trimmed":      (fastp_qc_dir,   "fastp_multiqc_report.html"),
+    "host_removed": (nohuman_qc_dir, "nohuman_multiqc_report.html"),
+}
+multiqc_reports = [multiqc_dir + "/" + MULTIQC_STAGES[st][1] for st in READ_STAGES]
+
+if READ_STAGES:
+    rule multi_qc:
+        input:
+            [expand(MULTIQC_STAGES[st][0] + "/{sample}_{read}_001_fastqc.zip",
+                    sample=SAMPLES, read=["R1", "R2"]) for st in READ_STAGES]
+        output:
+            multiqc_reports
+        priority: 45
+        params:
+            outdir = multiqc_dir,
+            jobs = " ".join(f"{MULTIQC_STAGES[st][0]}:{MULTIQC_STAGES[st][1]}" for st in READ_STAGES)
+        conda:
+            '../envs/multiqc.yaml'
+        container:
+            get_container("multiqc")
+        threads: 4
+        log:
+            log_dir + "/multiqc/multiqc.log"
+        resources:
+            mem_mb = get_mem("multi_qc"),
+            runtime = 80
+        shell:
+            """
+            mkdir -p $(dirname {log})
+            : > {log}
+            for job in {params.jobs}; do
+                multiqc "${{job%%:*}}" -o {params.outdir} -n "${{job#*:}}" --force >> {log} 2>&1
+            done
+            """

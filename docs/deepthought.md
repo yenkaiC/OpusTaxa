@@ -96,4 +96,11 @@ snakemake --workflow-profile config/deepthought \
     --config kraken2=true humann=true metaspades=true rgi=true antismash=true
 ```
 
+To rerun from reads or assemblies you kept from an earlier run (for example only `Data/NoHuman`), add `start_from`; see [Starting from kept reads or assemblies](starting_points.md):
+
+```bash
+snakemake --workflow-profile config/deepthought \
+    --config start_from=host_removed kraken2=true
+```
+
 See [hpc.md](hpc.md) for the full list of modules and options.

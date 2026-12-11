@@ -99,6 +99,7 @@ SRR27916047
 > - [Running locally](docs/local.md)
 > - [Running on HPC / SLURM](docs/hpc.md) ← **start here if you are on a cluster**
 > - [Configuring OpusTaxa](docs/configuration.md)
+> - [Starting from kept reads or assemblies](docs/starting_points.md) (rerun without the raw FASTQs)
 
 Use `--config` to toggle modules or change settings:
 

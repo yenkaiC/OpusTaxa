@@ -38,9 +38,9 @@ from datetime import datetime, timezone
 
 # label, config flag (None = always runs), env yaml, package pinned in it, container key
 TOOLS = [
-    ("fastp",       None,           "fastp.yaml",       "fastp",        "fastp"),
-    ("FastQC",      None,           "fastqc.yaml",      "fastqc",       "fastqc"),
-    ("MultiQC",     None,           "multiqc.yaml",     "multiqc",      "multiqc"),
+    ("fastp",       "fastp",        "fastp.yaml",       "fastp",        "fastp"),
+    ("FastQC",      "fastqc",       "fastqc.yaml",      "fastqc",       "fastqc"),
+    ("MultiQC",     "fastqc",       "multiqc.yaml",     "multiqc",      "multiqc"),
     ("NoHuman",     "nohuman",      "nohuman.yaml",     "nohuman",      "nohuman"),
     ("SRA tools",   "download_sra", "sra.yaml",         "sra-tools",    "sra"),
     ("Nonpareil",   "nonpareil",    "nonpareil.yaml",   "nonpareil",    "nonpareil"),
