@@ -4,6 +4,21 @@ All notable changes to OpusTaxa are recorded here. Full release notes are on the
 
 Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusTaxa, tool and database versions used.
 
+## [Unreleased]
+
+### Added
+- **`start_from`: run from reads or assemblies kept from an earlier run**, so raw FASTQs do not have to be stored. Values: `raw` (default), `trimmed`, `host_removed`, `assembly`. Each reads from that stage's usual folder (`Data/FastP`, `Data/NoHuman`, `Data/MetaSPAdes`) unless `inputFastQDirectory` or the new `inputContigsDirectory` is set.
+  - Modules that cannot run from the chosen point are switched off for the run, with a `NOTE` listing them.
+  - Assemblies are recognised as metaSPAdes folders, MEGAHIT folders, or one FASTA per sample (`.fasta`, `.fa`, `.fna`, optionally gzipped), and are linked into `Data/MetaSPAdes/` by a new `import_assemblies` step.
+  - FastQC and MultiQC run only on the read stages present; the QC report and `opustaxa_versions.txt` record the starting point.
+- New guide with a hands-on tutorial: `docs/starting_points.md`.
+
+### Changed
+- `opustaxa_versions.txt` now lists fastp and FastQC/MultiQC under "Modules enabled", and as not run when the run started after them.
+
+### Upgrade notes
+- The default (`start_from: raw`) plans exactly the same jobs as before. On an existing results folder, the next run re-makes only the MultiQC reports, `opustaxa_versions.txt` and the QC report (a few seconds), because their settings changed.
+
 ## [0.6.1] - 2026-12-11
 
 ### Added

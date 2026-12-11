@@ -127,6 +127,8 @@ Set `--cores` to the number of CPU cores available on your machine.
 | Biosynthetic gene clusters (antiSMASH) | `antismash=true` | Off |
 | Microbial load prediction (MLP) | `mlp=true` | Off |
 
+To start from trimmed reads, host-removed reads or assemblies kept from an earlier run, set `start_from`. See [Starting from kept reads or assemblies](starting_points.md).
+
 ### Database Size (Uncompressed)
 - NoHuman: ~5.9 GB (As of February 2026)
 - MetaPhlAn: ~34 GB ([Version 4.2.4 - mpa_vJan25_CHOCOPhlAnSGB_202503](https://github.com/biobakery/MetaPhlAn/wiki/MetaPhlAn-4.2))

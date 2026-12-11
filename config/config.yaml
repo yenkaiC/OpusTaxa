@@ -1,6 +1,7 @@
 # Directories
 databaseDirectory: Database
 inputFastQDirectory: Data/Raw_FastQ  # user can override
+inputContigsDirectory: ""  # assemblies for start_from: assembly (default: metaspadesDirectory)
 rawFastQDirectory: Data/Raw_FastQ
 trimmedFastQDirectory: Data/FastP
 nohumanDirectory: Data/NoHuman
@@ -23,6 +24,12 @@ sylphDirectory: "Data/Sylph"
 skipReportDirectory: Reports/Skipped
 versionsFile: Data/opustaxa_versions.txt
 qcReportDirectory: Reports/QC_Report
+
+# Starting point: raw (default) | trimmed | host_removed | assembly
+# Start from reads or assemblies kept from an earlier run. Each starting point
+# reads from that stage's usual folder unless inputFastQDirectory (reads) or
+# inputContigsDirectory (assemblies) is set. See docs/starting_points.md.
+start_from: raw
 
 # Flags
 test_mode: false

@@ -73,6 +73,10 @@ SRR27916047
 
 OpusTaxa will download, compress, and process them automatically.
 
+**Option C: reads or assemblies kept from an earlier run**
+
+If you kept only the trimmed reads, the host-removed reads or the assemblies, set `start_from` and OpusTaxa picks up from there. See [Starting from kept reads or assemblies](starting_points.md).
+
 ---
 
 ## Running the Pipeline
@@ -202,5 +206,6 @@ OpusTaxa coordinates and executes a number of independent tools, each of which s
 - [Building your own Sylph database](sylph-custom-db.md)
 - [Viruses and plasmids with geNomad](genomad.md)
 - [The QC report](qc_report.md)
+- [Starting from kept reads or assemblies](starting_points.md)
 - [Configuring OpusTaxa](configuration.md)
 - [GitHub Repository](https://github.com/yenkaiC/OpusTaxa)

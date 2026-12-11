@@ -19,16 +19,20 @@ QC_REPORT_SETTINGS = config.get("qc_report_settings", {}) or {}
 
 def _qc_report_sources():
     """{source: {sample: path}} for the modules switched on (FastQC: {sample: [R1, R2]})."""
-    src = {
-        "fastp_log": {s: f"{log_dir}/fastp/{s}.log" for s in SAMPLES},
-        "fastqc_raw": {s: [f"{raw_qc_dir}/{s}_R1_001_fastqc.zip",
-                           f"{raw_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES},
-        "fastqc_clean": {s: [f"{fastp_qc_dir}/{s}_R1_001_fastqc.zip",
-                             f"{fastp_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES},
-    }
-    if run_nohuman:
+    # Read stages: only those this run has (READ_STAGES; see start_from)
+    src = {}
+    if run_fastp:
+        src["fastp_log"] = {s: f"{log_dir}/fastp/{s}.log" for s in SAMPLES}
+    if "raw" in READ_STAGES:
+        src["fastqc_raw"] = {s: [f"{raw_qc_dir}/{s}_R1_001_fastqc.zip",
+                                 f"{raw_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
+    if "trimmed" in READ_STAGES:
+        src["fastqc_clean"] = {s: [f"{fastp_qc_dir}/{s}_R1_001_fastqc.zip",
+                                   f"{fastp_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
+    if "host_removed" in READ_STAGES:
         src["fastqc_host_removed"] = {s: [f"{nohuman_qc_dir}/{s}_R1_001_fastqc.zip",
                                           f"{nohuman_qc_dir}/{s}_R2_001_fastqc.zip"] for s in SAMPLES}
+    if run_nohuman:
         src["nohuman_summary"] = {"_all": nohuman_dir + "/nohuman_summary.tsv"}
     if run_nonpareil:
         src["nonpareil"] = {"_all": nonpareil_report_dir + "/table/nonpareil_summary.tsv"}
@@ -42,7 +46,7 @@ def _qc_report_sources():
     if run_kraken2:
         src["kraken2_report"] = {s: f"{kraken2_dir}/{s}_report.txt" for s in SAMPLES}
         src["bracken"] = {s: f"{kraken2_dir}/{s}_bracken.txt" for s in SAMPLES}
-    if run_metaspades:
+    if run_metaspades or START_FROM == "assembly":
         src["assembly"] = {s: f"{metaspades_dir}/{s}/contigs.fasta" for s in SAMPLES}
     return src
 
@@ -73,6 +77,7 @@ rule qc_report:
         sources = QC_REPORT_SOURCES,
         settings = QC_REPORT_SETTINGS,
         environmental = environmental,
+        start_from = START_FROM,
         skip_dir = SKIP_dir,
         versions = versions_file
     conda:

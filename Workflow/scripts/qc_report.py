@@ -629,8 +629,11 @@ def collect(sources, settings, samples):
                 if np.isnan(rows[s].get("host_removed_read_pairs", np.nan)):
                     rows[s]["host_removed_read_pairs"] = nh[s]["nohuman_nonhuman_reads"]
 
-    # Reads available for analysis
+    # Reads available for analysis (none when the run started from assemblies)
+    read_sources = ("fastp_log", "fastqc_raw", "fastqc_clean", "fastqc_host_removed", "nohuman_summary")
     for s, r in rows.items():
+        if not any(k in sources for k in read_sources):
+            break
         r["final_read_pairs"] = r.get("host_removed_read_pairs", np.nan) if host_run \
             else r.get("clean_read_pairs", np.nan)
 
@@ -1009,6 +1012,13 @@ class Report:
             self.save(fig)
 
 
+START_LABELS = {
+    "trimmed": "fastp-trimmed reads kept from an earlier run (fastp not re-run)",
+    "host_removed": "host-removed reads kept from an earlier run (fastp and NoHuman not re-run)",
+    "assembly": "assemblies kept from an earlier run (read-based checks not available)",
+}
+
+
 def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary, environmental, kitome_on):
     fig = rep.new_page(rep.section("Summary"))
     counts = summary["status"].value_counts()
@@ -1036,7 +1046,10 @@ def overview_page(rep, summary, run_info, modules_run, modules_skipped, primary,
     if run_info.get("version"):
         run_rows.append(("OpusTaxa version", run_info["version"]))
     run_rows += [("Mode", "Environmental (no host removal)" if environmental
-                  else "Host-associated (host reads removed with NoHuman)"),
+                  else "Host-associated (host reads removed with NoHuman)")]
+    if run_info.get("start_from", "raw") in START_LABELS:
+        run_rows.append(("Started from", START_LABELS[run_info["start_from"]]))
+    run_rows += [
                  ("Samples", f"{len(summary)} in total: {int(lab.get('sample', 0))} samples"
                              + (", " + ", ".join(ctrl) if ctrl else "")),
                  ("Modules reported", ", ".join(modules_run) or "none"),
@@ -1262,7 +1275,7 @@ def read_version(path):
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
 def main(sources, settings, outdir, outputs=None, workdir=None, environmental=False, skip_dir=None,
-         versions=None):
+         versions=None, start_from="raw"):
     base = deep_merge(DEFAULTS, ENVIRONMENTAL_DEFAULTS) if environmental else DEFAULTS
     settings = deep_merge(base, settings or {})
     os.makedirs(outdir, exist_ok=True)
@@ -1305,18 +1318,25 @@ def main(sources, settings, outdir, outputs=None, workdir=None, environmental=Fa
 
     # ── PDF ──────────────────────────────────────────────────────────────────
     run_info = {"date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                "workdir": workdir or os.getcwd(), "version": read_version(versions)}
+                "workdir": workdir or os.getcwd(), "version": read_version(versions),
+                "start_from": start_from}
+    nohuman_run = host_run if start_from == "raw" else "nohuman_summary" in sources
     module_names = [("fastp", "fastp_log" in sources),
-                    ("NoHuman", host_run),
+                    ("NoHuman", nohuman_run),
                     ("Nonpareil", "nonpareil" in sources),
                     ("SingleM microbial fraction", "singlem_spf" in sources)]
     module_names += [(PROFILER_LABEL[p], p in profilers_run) for p in PROFILER_ORDER]
     module_names += [("profiler comparison", len(profilers_run) >= 2),
-                     ("metaSPAdes", "assembly" in sources)]
+                     ("Assembly (imported)" if start_from == "assembly" else "metaSPAdes",
+                      "assembly" in sources)]
     modules_run = [m for m, on in module_names if on]
     modules_skipped = [m for m, on in module_names if not on]
     if environmental and "NoHuman" in modules_skipped:
         modules_skipped[modules_skipped.index("NoHuman")] = "NoHuman (environmental mode)"
+    if start_from != "raw":
+        earlier = "not re-run; this run started from kept files"
+        modules_skipped = [f"{m} ({earlier})" if m in ("fastp", "NoHuman") else m
+                           for m in modules_skipped]
 
     rep = Report(out_pdf, run_info)
     overview_page(rep, summary, run_info, modules_run, modules_skipped, primary, environmental,
@@ -1387,7 +1407,8 @@ if "snakemake" in globals():
     main(sources=dict(p.sources), settings=dict(p.settings or {}),
          outdir=os.path.dirname(str(smk.output.pdf)),
          outputs={k: str(v) for k, v in smk.output.items()},
-         environmental=bool(p.environmental), skip_dir=p.skip_dir, versions=p.versions)
+         environmental=bool(p.environmental), skip_dir=p.skip_dir, versions=p.versions,
+         start_from=str(getattr(p, "start_from", "raw") or "raw"))
 elif __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1395,6 +1416,8 @@ elif __name__ == "__main__":
     ap.add_argument("--settings", help="JSON with qc_report_settings overrides")
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--environmental", action="store_true")
+    ap.add_argument("--start-from", default="raw",
+                    choices=["raw", "trimmed", "host_removed", "assembly"])
     ap.add_argument("--skip-dir", default="Reports/Skipped")
     ap.add_argument("--versions", default="Data/opustaxa_versions.txt")
     a = ap.parse_args()
@@ -1404,4 +1427,5 @@ elif __name__ == "__main__":
     if a.settings:
         with open(a.settings) as fh:
             st = json.load(fh)
-    main(src, st, a.outdir, environmental=a.environmental, skip_dir=a.skip_dir, versions=a.versions)
+    main(src, st, a.outdir, environmental=a.environmental, skip_dir=a.skip_dir, versions=a.versions,
+         start_from=a.start_from)

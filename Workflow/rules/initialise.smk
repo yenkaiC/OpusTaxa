@@ -37,6 +37,60 @@ nohuman_qc_dir = qc_dir + "/Step_3_NoHuman"
 # Log
 log_dir = config['logDirectory']
 
+# ── Starting point ────────────────────────────────────────────────────────────
+# Runs normally start from raw reads. start_from lets a run start from reads or
+# assemblies kept from an earlier run, so raw data need not be stored:
+#   raw           raw FASTQs -> fastp -> NoHuman -> modules        (default)
+#   trimmed       fastp-trimmed FASTQs -> NoHuman -> modules
+#   host_removed  host-removed FASTQs -> modules
+#   assembly      assembled contigs -> contig-based modules only
+# See docs/starting_points.md.
+# ──────────────────────────────────────────────────────────────────────────────
+import os
+START_STAGES = ("raw", "trimmed", "host_removed", "assembly")
+START_FROM = str(config.get("start_from", "raw") or "raw").strip().lower().replace("-", "_")
+START_FROM = {"fastp": "trimmed", "clean": "trimmed", "nohuman": "host_removed",
+              "contigs": "assembly", "assemblies": "assembly"}.get(START_FROM, START_FROM)
+if START_FROM not in START_STAGES:
+    raise ValueError(f"start_from: '{config.get('start_from')}' is not recognised. "
+                     f"Use one of: {', '.join(START_STAGES)}")
+
+def _flag_on(key, default=False):
+    return str(config.get(key, default)).lower() not in ("false", "0", "no")
+
+def _switch_off(flags, reason):
+    """Turn off flags that cannot run from this starting point, and say so."""
+    switched = [f for f, default in flags if _flag_on(f, default)]
+    for f, _ in flags:
+        config[f] = False
+    if switched:
+        print(f"NOTE: start_from: {START_FROM} - switched off {', '.join(switched)} ({reason})")
+
+# Environmental runs have no host-removal step, so their fastp reads are already
+# analysis-ready and "host_removed" means the same as "trimmed".
+if START_FROM == "host_removed" and _flag_on("environmental"):
+    print("NOTE: start_from: host_removed with environmental=true is treated as "
+          "start_from: trimmed (environmental runs have no host-removal step)")
+    START_FROM = "trimmed"
+
+if START_FROM != "raw":
+    _switch_off([("download_sra", False), ("test_mode", False)],
+                "these only apply to runs that start from raw reads")
+if START_FROM == "assembly":
+    # Everything that needs reads. Defaults match the flag definitions below.
+    _switch_off([("metaphlan", True), ("strainphlan", False), ("singlem", True),
+                 ("kraken2", False), ("humann", False), ("mlp", False),
+                 ("nonpareil", True), ("sylph", False), ("sylph_viral", False),
+                 ("sylph_strain", False), ("metaspades", False)],
+                "read-based; this run starts from assemblies")
+
+# When no input folder is given, each starting point reads from the folder that
+# stage writes to, so "keep Data/NoHuman, delete the rest" needs no other setting.
+if START_FROM in ("trimmed", "host_removed") and \
+        os.path.normpath(input_dir) == os.path.normpath(config['rawFastQDirectory']):
+    input_dir = {"trimmed": clean_dir, "host_removed": nohuman_dir}[START_FROM]
+contigs_input_dir = (config.get("inputContigsDirectory") or "").strip() or metaspades_dir
+
 # Flags
 run_metaphlan = str(config.get("metaphlan", True)).lower() not in ("false", "0", "no")
 run_strainphlan = str(config.get("strainphlan", False)).lower() not in ("false", "0", "no")
@@ -59,9 +113,21 @@ run_sylph_viral = str(config.get("sylph_viral", False)).lower() not in ("false",
 # Environmental mode: host-free samples (soil, water, etc.). Host removal is
 # skipped and every downstream rule reads the fastp-trimmed FASTQs instead.
 environmental = str(config.get("environmental", False)).lower() not in ("false", "0", "no")
-run_nohuman = not environmental
+
+# Which preprocessing steps this run performs, and where each stage's reads are.
+run_fastp = START_FROM == "raw"
+run_nohuman = (not environmental) and START_FROM in ("raw", "trimmed")
+# Trimmed reads: made by fastp, or the kept reads when starting from them.
+trimmed_dir = input_dir if START_FROM == "trimmed" else clean_dir
+# Host-removed reads: made by NoHuman, or the kept reads when starting from them.
+host_removed_dir = input_dir if START_FROM == "host_removed" else nohuman_dir
+# Read stages present in this run, in order. FastQC and MultiQC run on each.
+READ_STAGES = {"raw":          ["raw", "trimmed"] + (["host_removed"] if run_nohuman else []),
+               "trimmed":      ["trimmed"] + (["host_removed"] if run_nohuman else []),
+               "host_removed": ["host_removed"],
+               "assembly":     []}[START_FROM]
 # Analysis-ready reads. All downstream rules take their FASTQs from here, so a new analysis rule needs no knowledge of which preprocessing mode is active.
-reads_dir = clean_dir if environmental else nohuman_dir
+reads_dir = host_removed_dir if (run_nohuman or START_FROM == "host_removed") else trimmed_dir
 
 def get_param(tool, key, default=None):
     """Safely fetch a nested param from config with fallback."""
@@ -385,7 +451,64 @@ def detect_samples(directory):
                 break
     return detected
 
-_detected = detect_samples(input_dir)
+# ── Assembly detection (start_from: assembly) ───────────────────────────────
+# Accepts, in contigs_input_dir (gzipped copies of any of these too):
+#   metaSPAdes:  {sample}/contigs.fasta  (+ {sample}/scaffolds.fasta)
+#   MEGAHIT:     {sample}/final.contigs.fa
+#   one file per sample:  {sample}.fasta / .fa / .fna
+#                         ({sample}_contigs.fa and {sample}_scaffolds.fa pair up)
+# ──────────────────────────────────────────────────────────────────────────────
+_FASTA_EXT = re.compile(r'\.(?:fasta|fa|fna)(?:\.gz)?$')
+_ASM_SUFFIX = re.compile(r'[._-](contigs|scaffolds|assembly)$')
+
+def detect_assemblies(directory):
+    """Return {sample: {"contigs": path, "scaffolds": path or None}}."""
+    found = {}
+    if not os.path.isdir(directory):
+        return found
+    def pick(folder, names):
+        for n in names:
+            for ext in ("", ".gz"):
+                p = os.path.join(folder, n + ext)
+                if os.path.isfile(p):
+                    return p
+        return None
+    for name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, name)
+        if os.path.isdir(path):
+            contigs = pick(path, ["contigs.fasta", "final.contigs.fa", "contigs.fa", "contigs.fna"])
+            scaffolds = pick(path, ["scaffolds.fasta", "scaffolds.fa", "scaffolds.fna"])
+            if contigs or scaffolds:
+                found[name] = {"contigs": contigs or scaffolds, "scaffolds": scaffolds}
+        elif os.path.isfile(path) and _FASTA_EXT.search(name):
+            stem = _FASTA_EXT.sub("", name)
+            m = _ASM_SUFFIX.search(stem)
+            kind = m.group(1) if m else "contigs"
+            sample = _ASM_SUFFIX.sub("", stem)
+            entry = found.setdefault(sample, {"contigs": None, "scaffolds": None})
+            if kind == "scaffolds":
+                entry["scaffolds"] = path
+            elif entry["contigs"] is None:
+                entry["contigs"] = path
+    for entry in found.values():
+        if entry["contigs"] is None:
+            entry["contigs"] = entry["scaffolds"]
+    return found
+
+ASSEMBLIES = {}
+if START_FROM == "assembly":
+    ASSEMBLIES = detect_assemblies(contigs_input_dir)
+    if ASSEMBLIES:
+        print(f"Detected {len(ASSEMBLIES)} assembly(ies) in {contigs_input_dir}/:")
+        for s in sorted(ASSEMBLIES):
+            a = ASSEMBLIES[s]
+            extra = "" if a["scaffolds"] else "  (no scaffolds: contigs used for both)"
+            print(f"  {s}  ←  {os.path.relpath(a['contigs'], contigs_input_dir)}{extra}")
+    else:
+        print(f"WARNING: start_from: assembly, but no assemblies were found in "
+              f"{contigs_input_dir}/. Set inputContigsDirectory, see docs/starting_points.md")
+
+_detected = detect_samples(input_dir) if START_FROM != "assembly" else {}
 
 # Add SRA samples to _detected
 if download_sra and SRA_IDS:
@@ -395,7 +518,7 @@ if download_sra and SRA_IDS:
             r2 = os.path.join(input_dir, f"{sra_id}_2.fastq.gz")
             _detected[sra_id] = (r1, r2, True)
 
-SAMPLES = sorted(set(list(_detected.keys())))
+SAMPLES = sorted(set(list(_detected.keys()) + list(ASSEMBLIES.keys())))
 #SAMPLES = sorted(set(list(_detected.keys()) + SRA_IDS))
 
 # Samples that need symlinks vs those already in standard naming
@@ -412,8 +535,14 @@ if _detected:
             tag = " (SRA)"
         print(f"  {s}  ←  {r1}{tag}")
 
-if not SAMPLES:
+if not SAMPLES and START_FROM != "assembly":
     print(f"WARNING: No samples detected in {input_dir}/ and no SRA IDs provided.")
+    if START_FROM != "raw":
+        print(f"         start_from: {START_FROM} reads from {input_dir}/ unless "
+              f"inputFastQDirectory is set. See docs/starting_points.md")
+if START_FROM != "raw":
+    _where = contigs_input_dir if START_FROM == "assembly" else input_dir
+    print(f"Starting from: {START_FROM} ({_where})")
 
 ## Rule to standardize filenames via symlink
 # Only runs for files that don't already match {sample}_R1_001.fastq.gz

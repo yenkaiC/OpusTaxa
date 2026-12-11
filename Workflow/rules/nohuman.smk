@@ -29,8 +29,9 @@ rule dl_noHuman_DB:
 ## Run nohuman
 rule remove_human_reads:
     input:
-        r1 = clean_dir + "/{sample}_R1_001.fastq.gz",
-        r2 = clean_dir + "/{sample}_R2_001.fastq.gz",
+        # fastp output, or kept trimmed reads when start_from: trimmed
+        r1 = trimmed_dir + "/{sample}_R1_001.fastq.gz",
+        r2 = trimmed_dir + "/{sample}_R2_001.fastq.gz",
         db_taxo = ancient(nohumanDB_dir + "/taxo.k2d"),
         db_hash = ancient(nohumanDB_dir + "/hash.k2d"),
         db_opts = ancient(nohumanDB_dir + "/opts.k2d")

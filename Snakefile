@@ -3,15 +3,22 @@ configfile: os.path.join("config","config.yaml")
 ## Load rules
 
 include: workflow.basedir + "/Workflow/rules/initialise.smk"
-include: workflow.basedir + "/Workflow/rules/sra.smk"
-include: workflow.basedir + "/Workflow/rules/fastp.smk"
-include: workflow.basedir + "/Workflow/rules/nohuman.smk"
+# Preprocessing rules are loaded only for the steps this run performs
+# (start_from in config.yaml; see docs/starting_points.md).
+if START_FROM == "raw":
+    include: workflow.basedir + "/Workflow/rules/sra.smk"
+    include: workflow.basedir + "/Workflow/rules/fastp.smk"
+if START_FROM in ("raw", "trimmed"):
+    include: workflow.basedir + "/Workflow/rules/nohuman.smk"
 include: workflow.basedir + "/Workflow/rules/nonpareil.smk"
 include: workflow.basedir + "/Workflow/rules/metaphlan.smk"
 include: workflow.basedir + "/Workflow/rules/singlem.smk"
 include: workflow.basedir + "/Workflow/rules/kraken2.smk"
 include: workflow.basedir + "/Workflow/rules/qc.smk"
-include: workflow.basedir + "/Workflow/rules/metaspades.smk"
+if START_FROM == "assembly":
+    include: workflow.basedir + "/Workflow/rules/import_assemblies.smk"
+else:
+    include: workflow.basedir + "/Workflow/rules/metaspades.smk"
 include: workflow.basedir + "/Workflow/rules/mlp.smk"
 include: workflow.basedir + "/Workflow/rules/humann.smk"
 include: workflow.basedir + "/Workflow/rules/rgi.smk"
@@ -33,20 +40,19 @@ rule all:
         qc_report_dir + "/OpusTaxa_QC_report.pdf" if run_qc_report else [],
         
         # Data processing and QC
-        expand(reads_dir + "/{sample}_R1_001.fastq.gz", sample=SAMPLES),
-        expand(reads_dir + "/{sample}_R2_001.fastq.gz", sample=SAMPLES),
-        expand(raw_qc_dir + "/{sample}_R1_001_fastqc.html", sample=SAMPLES),
-        expand(raw_qc_dir + "/{sample}_R2_001_fastqc.html", sample=SAMPLES),
-        expand(fastp_qc_dir + "/{sample}_R1_001_fastqc.html", sample=SAMPLES),
-        expand(fastp_qc_dir + "/{sample}_R2_001_fastqc.html", sample=SAMPLES),
+        # (FastQC and MultiQC only for the read stages this run has: READ_STAGES)
+        expand(reads_dir + "/{sample}_R1_001.fastq.gz", sample=SAMPLES) if READ_STAGES else [],
+        expand(reads_dir + "/{sample}_R2_001.fastq.gz", sample=SAMPLES) if READ_STAGES else [],
+        expand(raw_qc_dir + "/{sample}_R1_001_fastqc.html", sample=SAMPLES) if "raw" in READ_STAGES else [],
+        expand(raw_qc_dir + "/{sample}_R2_001_fastqc.html", sample=SAMPLES) if "raw" in READ_STAGES else [],
+        expand(fastp_qc_dir + "/{sample}_R1_001_fastqc.html", sample=SAMPLES) if "trimmed" in READ_STAGES else [],
+        expand(fastp_qc_dir + "/{sample}_R2_001_fastqc.html", sample=SAMPLES) if "trimmed" in READ_STAGES else [],
         
         # NoHuman Human Read Extraction
         nohuman_dir + "/nohuman_summary.tsv" if run_nohuman else [],
         
         # MultiQC reports
-        multiqc_dir + "/raw_multiqc_report.html",
-        multiqc_dir + "/fastp_multiqc_report.html",
-        multiqc_dir + "/nohuman_multiqc_report.html" if run_nohuman else [],
+        multiqc_reports,
 
         # Nonpareil coverage estimation
         expand(nonpareil_dir + "/{sample}.npo", sample=SAMPLES) if run_nonpareil else [],
@@ -138,6 +144,7 @@ onerror:
 
 ## Check what one should be running
 print("Config values:")
+print(f"  Start from: {START_FROM}")
 print(f"  Test files: {run_test}")
 print(f"  SRA download: {download_sra}")
 print(f"  Nonpareil: {run_nonpareil}")

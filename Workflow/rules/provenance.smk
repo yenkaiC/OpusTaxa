@@ -55,6 +55,8 @@ rule write_provenance:
         deployment = ("containers (Singularity/Apptainer)" if use_containers
                       else "conda (Workflow/envs)"),
         enabled = {
+            "fastp": run_fastp,
+            "fastqc": bool(READ_STAGES),
             "nohuman": run_nohuman,
             "download_sra": download_sra,
             "nonpareil": run_nonpareil,
@@ -85,8 +87,9 @@ rule write_provenance:
         },
         settings = {
             "snakemake_version": SNAKEMAKE_VERSION,
-            "input directory":   input_dir,
-            "reads analysed":    reads_dir,
+            "start from":        START_FROM,
+            "input directory":   contigs_input_dir if START_FROM == "assembly" else input_dir,
+            "reads analysed":    reads_dir if READ_STAGES else "none (started from assemblies)",
             "environmental mode": environmental,
             "SRA download":      download_sra,
             "MetaPhlAn index":   METAPHLAN_INDEX,

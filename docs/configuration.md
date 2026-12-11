@@ -104,6 +104,7 @@ singularity-args: "-B /scratch -B /software -B /data/databases --pwd $(pwd -P)"
 Every module is a `true`/`false` flag. The defaults live in the `# Flags` block of `config/config.yaml`:
 
 ```yaml
+start_from: raw         # raw | trimmed | host_removed | assembly; see starting_points.md
 environmental: false    # true = host-free samples (soil, water); skips NoHuman
 nonpareil: true         # sequencing coverage estimate
 qc_report: true         # per-sample QC report at the end of the run
@@ -130,7 +131,7 @@ snakemake --use-conda --cores 16 \
     --config kraken2=true humann=true metaspades=true rgi=true
 ```
 
-fastp, FastQC and MultiQC always run, and NoHuman runs unless `environmental: true`. They are the preprocessing backbone, and everything else depends on their output. Nonpareil and the QC report are on by default but can be switched off. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
+fastp, FastQC and MultiQC always run, and NoHuman runs unless `environmental: true`. They are the preprocessing backbone, and everything else depends on their output. The exception is a run that starts from reads or assemblies kept from an earlier run (`start_from`), which skips the steps already done; see [Starting from kept reads or assemblies](starting_points.md). Nonpareil and the QC report are on by default but can be switched off. The full list of flags is in [local.md](local.md) and [hpc.md](hpc.md).
 
 Some modules depend on others. Anything contig-based (RGI, antiSMASH, Prodigal-gv, [geNomad](genomad.md)) needs `metaspades=true`, [StrainPhlAn](strainphlan.md) needs `metaphlan=true`, and Bracken comes with `kraken2=true`.
 
@@ -234,6 +235,8 @@ Input and output locations follow the same pattern. The most commonly changed on
 snakemake --use-conda --cores 16 --config inputFastQDirectory=/path/to/your/fastq
 ```
 
+To start from trimmed reads, host-removed reads or assemblies you kept from an earlier run, set `start_from` (and `inputFastQDirectory` or `inputContigsDirectory` if they are not in their usual folders). See [Starting from kept reads or assemblies](starting_points.md).
+
 The rest are listed at the top of `config/config.yaml` (`nohumanDirectory`, `metaphlanDirectory`, `logDirectory` and so on) and rarely need changing.
 
 
@@ -279,4 +282,5 @@ snakemake --workflow-profile config/slurm \
 - [Running on Pawsey Setonix](pawsey.md)
 - [Running on Flinders DeepThought](deepthought.md)
 - [The QC report](qc_report.md)
+- [Starting from kept reads or assemblies](starting_points.md)
 - [What is Snakemake?](snakemake.md)
