@@ -21,7 +21,7 @@ def provenance_db_inputs(wildcards=None):
     if run_metaphlan or run_strainphlan or run_humann:
         needed.append(metaphlanDB_dir + "/.download_complete")
     if run_singlem:
-        needed.append(singlemDB_dir + "/" + SINGLEM_METAPACKAGE)
+        needed.append(SINGLEM_DB_MARKER)
     if run_kraken2:
         needed.append(kraken2DB_dir + "/.download_complete")
     if run_humann:

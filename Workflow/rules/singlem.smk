@@ -19,17 +19,33 @@ SINGLEM_ZENODO_RECORD = config.get("singlem_zenodo_record", "24069031")
 SINGLEM_ARCHIVE_MD5   = config.get(
     "singlem_archive_md5", "7d0443591d1b02bf6df4f8d58878d171")
 
+## The extracted metapackage, and the marker that says it is complete.
+## Rules depend on the marker, not the directory: Snakemake deletes a
+## directory() output before re-running its job, so a re-run triggered by a
+## code or params change would throw away ~40 GB and download it again. A
+## re-run now only deletes the empty marker; the rule finds the metapackage
+## already extracted and recreates the marker in seconds.
+SINGLEM_METAPACKAGE_DIR = singlemDB_dir + "/" + SINGLEM_METAPACKAGE
+SINGLEM_DB_MARKER       = singlemDB_dir + "/.download_complete_" + SINGLEM_METAPACKAGE
+
 ## Download SingleM Database
+# Resumable, parallel download (Workflow/scripts/fetch_archive.sh): an
+# interrupted run - dropped connection, Zenodo 5xx, SLURM time limit - keeps
+# every byte so far and the next run carries on from there.
 rule dl_singlem_DB:
     output:
-        metapackage = directory(singlemDB_dir + "/" + SINGLEM_METAPACKAGE)
+        marker = SINGLEM_DB_MARKER
     params:
-        db_dir  = singlemDB_dir,
-        archive = singlemDB_dir + "/" + SINGLEM_METAPACKAGE + ".tar.zst",
-        url     = ("https://zenodo.org/records/" + SINGLEM_ZENODO_RECORD
-                   + "/files/" + SINGLEM_METAPACKAGE + ".tar.zst?download=1"),
-        md5     = SINGLEM_ARCHIVE_MD5,
-        retries = 20,           # resume attempts per run
+        db_dir      = singlemDB_dir,
+        name        = SINGLEM_METAPACKAGE,
+        metapackage = SINGLEM_METAPACKAGE_DIR,
+        archive     = SINGLEM_METAPACKAGE_DIR + ".tar.zst",
+        url         = ("https://zenodo.org/records/" + SINGLEM_ZENODO_RECORD
+                       + "/files/" + SINGLEM_METAPACKAGE + ".tar.zst?download=1"),
+        md5         = SINGLEM_ARCHIVE_MD5,
+        fetch       = workflow.basedir + "/Workflow/scripts/fetch_archive.sh",
+        connections = get_param("singlem", "download_connections", 4),
+        retries     = 20,       # attempts per connection per run
         retry_delay = 120       # seconds between attempts
     conda:
         workflow.basedir + '/Workflow/envs/singlem.yaml'
@@ -37,7 +53,7 @@ rule dl_singlem_DB:
         get_container("singlem")
     resources:
         mem_mb = get_mem("dl_singlem_DB"),
-        runtime = 480,
+        runtime = 720,
         db_download = 1
     threads: 2
     log:
@@ -47,60 +63,37 @@ rule dl_singlem_DB:
         mkdir -p {params.db_dir}
         mkdir -p $(dirname {log})
 
-        # Already extracted and complete?
-        if [ -f "{output.metapackage}/CONTENTS.json" ]; then
-            echo "SingleM metapackage already extracted" > {log}
+        # Already extracted, by an earlier run or before this rule used a marker?
+        if [ -f "{params.metapackage}/CONTENTS.json" ]; then
+            echo "SingleM metapackage already extracted" >> {log}
+            touch {output.marker}
             exit 0
         fi
 
-        # Download, or resume, until the archive's checksum matches.
-        # An interrupted transfer (timeout, 5xx, dropped connection) keeps the
-        # partial file, so the next attempt - or the next run - resumes from it.
-        # Only a transfer that finished with the wrong checksum is discarded.
-        verified=0
-        if [ -f "{params.archive}" ] && [ "$(md5sum "{params.archive}" | cut -d' ' -f1)" = "{params.md5}" ]; then
-            verified=1
-            echo "Archive present, checksum verified" >> {log}
-        fi
+        bash {params.fetch} "{params.url}" "{params.archive}" "{params.md5}" \
+            {params.connections} {params.retries} {params.retry_delay} >> {log} 2>&1
 
-        attempt=0
-        while [ "$verified" -eq 0 ] && [ "$attempt" -lt {params.retries} ]; do
-            attempt=$((attempt + 1))
-            echo "Download attempt $attempt of {params.retries}" >> {log}
-            code=$(curl -fsSL -C - --connect-timeout 60 --speed-limit 1024 --speed-time 600 \
-                        -w '%{{http_code}}' -o "{params.archive}" "{params.url}" 2>> {log}) && rc=0 || rc=$?
-            if [ "$rc" -eq 0 ] || [ "$code" = "416" ]; then
-                # Transfer finished (416 = nothing left to fetch); the checksum decides.
-                if [ "$(md5sum "{params.archive}" | cut -d' ' -f1)" = "{params.md5}" ]; then
-                    verified=1
-                    echo "Archive downloaded, checksum verified" >> {log}
-                else
-                    echo "Transfer finished but checksum is wrong; discarding and starting over" >> {log}
-                    rm -f "{params.archive}"
-                fi
-            else
-                have=$(stat -c %s "{params.archive}" 2>/dev/null || echo 0)
-                echo "Transfer interrupted (curl exit $rc, HTTP $code); keeping partial file ($have bytes), retrying in {params.retry_delay} s" >> {log}
-                sleep {params.retry_delay}
-            fi
-        done
+        # Extract beside the final location and rename into place only once tar
+        # has finished, so a killed extraction never looks like a complete one.
+        staging="{params.db_dir}/.extracting"
+        rm -rf "$staging"
+        mkdir -p "$staging"
+        echo "Extracting {params.archive}" >> {log}
+        tar --use-compress-program=unzstd -xf "{params.archive}" -C "$staging" >> {log} 2>&1
 
-        if [ "$verified" -eq 0 ]; then
-            echo "ERROR: no verified archive after {params.retries} attempts. The partial file is kept; re-run to resume." >> {log}
+        if [ ! -f "$staging/{params.name}/CONTENTS.json" ]; then
+            echo "ERROR: archive has no {params.name}/CONTENTS.json; it contains:" >> {log}
+            ls -la "$staging" >> {log} 2>&1 || true
             exit 1
         fi
+        rm -rf "{params.metapackage}"
+        mv "$staging/{params.name}" "{params.metapackage}"
+        rmdir "$staging"
 
-        tar --use-compress-program=unzstd -xf "{params.archive}" -C {params.db_dir} >> {log} 2>&1
-
-        if [ ! -f "{output.metapackage}/CONTENTS.json" ]; then
-            echo "ERROR: {output.metapackage}/CONTENTS.json missing after extraction" >> {log}
-            ls -la {params.db_dir} >> {log} 2>&1 || true
-            exit 1
-        fi
-
-        # Leftover from a previous zenodo_backpack attempt, and the archive we
-        # no longer need now that extraction is verified.
+        # Leftover from a zenodo_backpack attempt, and the archive we no longer
+        # need now that extraction is verified.
         rm -f "{params.db_dir}/md5sums.txt" "{params.archive}"
+        touch {output.marker}
         echo "Metapackage extracted and verified" >> {log}
         """
 
@@ -110,7 +103,7 @@ rule singlem_profile:
     input:
         r1 = reads_dir + "/{sample}_R1_001.fastq.gz",
         r2 = reads_dir + "/{sample}_R2_001.fastq.gz",
-        db = ancient(singlemDB_dir + "/" + SINGLEM_METAPACKAGE)
+        db = ancient(SINGLEM_DB_MARKER)
     output:
         profile = singlem_dir + "/{sample}_profile.tsv",
         otu_table = singlem_dir + "/{sample}_otu-table.tsv"
@@ -119,7 +112,8 @@ rule singlem_profile:
     container:
         get_container("singlem")
     params:
-        db_dir = singlemDB_dir
+        db_dir = singlemDB_dir,
+        metapackage = SINGLEM_METAPACKAGE_DIR
     threads: get_threads("singlem")
     resources:
         mem_mb = get_mem("singlem_profile"),
@@ -129,7 +123,7 @@ rule singlem_profile:
     shell:
         """
         singlem pipe \
-            --metapackage "{input.db}" \
+            --metapackage "{params.metapackage}" \
             -1 {input.r1} -2 {input.r2} \
             --threads {threads} \
             -p {output.profile} \
@@ -142,8 +136,10 @@ rule singlem_extra:
     input:
         r1 = reads_dir + "/{sample}_R1_001.fastq.gz",
         r2 = reads_dir + "/{sample}_R2_001.fastq.gz",
-        db = ancient(singlemDB_dir + "/" + SINGLEM_METAPACKAGE),
+        db = ancient(SINGLEM_DB_MARKER),
         profile = singlem_dir + "/{sample}_profile.tsv"
+    params:
+        metapackage = SINGLEM_METAPACKAGE_DIR
     output:
         species_by_site = singlem_dir + "/{sample}_species_by_site.tsv",
         longform = singlem_dir + "/{sample}_longform.tsv",
@@ -178,7 +174,7 @@ rule singlem_extra:
 
         singlem prokaryotic_fraction \
             --forward {input.r1} --reverse {input.r2} \
-            --metapackage "{input.db}" \
+            --metapackage "{params.metapackage}" \
             -p {input.profile} > {output.microbial_fraction} 2>> {log}
         """
 
