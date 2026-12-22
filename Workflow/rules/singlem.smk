@@ -28,7 +28,9 @@ rule dl_singlem_DB:
         archive = singlemDB_dir + "/" + SINGLEM_METAPACKAGE + ".tar.zst",
         url     = ("https://zenodo.org/records/" + SINGLEM_ZENODO_RECORD
                    + "/files/" + SINGLEM_METAPACKAGE + ".tar.zst?download=1"),
-        md5     = SINGLEM_ARCHIVE_MD5
+        md5     = SINGLEM_ARCHIVE_MD5,
+        retries = 20,           # resume attempts per run
+        retry_delay = 120       # seconds between attempts
     conda:
         workflow.basedir + '/Workflow/envs/singlem.yaml'
     container:
@@ -51,33 +53,41 @@ rule dl_singlem_DB:
             exit 0
         fi
 
-        # Reuse an archive already on disk if it verifies; resume it if not.
-        if [ -f "{params.archive}" ]; then
-            got=$(md5sum "{params.archive}" | cut -d' ' -f1)
-            if [ "$got" = "{params.md5}" ]; then
-                echo "Archive present, checksum verified" >> {log}
-            else
-                echo "Archive present but incomplete (expected {params.md5}, got $got); resuming" >> {log}
-                # A complete-but-corrupt file makes the server answer 416, which
-                # -f turns into a non-zero exit; the checksum below is the real test.
-                curl -fL -C - -o "{params.archive}" "{params.url}" 2>> {log} || true
-                got=$(md5sum "{params.archive}" | cut -d' ' -f1)
-                if [ "$got" != "{params.md5}" ]; then
-                    echo "Resume did not yield a valid archive; discarding it" >> {log}
-                    rm -f "{params.archive}"
-                fi
-            fi
+        # Download, or resume, until the archive's checksum matches.
+        # An interrupted transfer (timeout, 5xx, dropped connection) keeps the
+        # partial file, so the next attempt - or the next run - resumes from it.
+        # Only a transfer that finished with the wrong checksum is discarded.
+        verified=0
+        if [ -f "{params.archive}" ] && [ "$(md5sum "{params.archive}" | cut -d' ' -f1)" = "{params.md5}" ]; then
+            verified=1
+            echo "Archive present, checksum verified" >> {log}
         fi
 
-        if [ ! -f "{params.archive}" ]; then
-            curl -fL -o "{params.archive}" "{params.url}" 2>> {log}
-            got=$(md5sum "{params.archive}" | cut -d' ' -f1)
-            if [ "$got" != "{params.md5}" ]; then
-                echo "ERROR: checksum mismatch after download: expected {params.md5}, got $got" >> {log}
-                rm -f "{params.archive}"
-                exit 1
+        attempt=0
+        while [ "$verified" -eq 0 ] && [ "$attempt" -lt {params.retries} ]; do
+            attempt=$((attempt + 1))
+            echo "Download attempt $attempt of {params.retries}" >> {log}
+            code=$(curl -fsSL -C - --connect-timeout 60 --speed-limit 1024 --speed-time 600 \
+                        -w '%{{http_code}}' -o "{params.archive}" "{params.url}" 2>> {log}) && rc=0 || rc=$?
+            if [ "$rc" -eq 0 ] || [ "$code" = "416" ]; then
+                # Transfer finished (416 = nothing left to fetch); the checksum decides.
+                if [ "$(md5sum "{params.archive}" | cut -d' ' -f1)" = "{params.md5}" ]; then
+                    verified=1
+                    echo "Archive downloaded, checksum verified" >> {log}
+                else
+                    echo "Transfer finished but checksum is wrong; discarding and starting over" >> {log}
+                    rm -f "{params.archive}"
+                fi
+            else
+                have=$(stat -c %s "{params.archive}" 2>/dev/null || echo 0)
+                echo "Transfer interrupted (curl exit $rc, HTTP $code); keeping partial file ($have bytes), retrying in {params.retry_delay} s" >> {log}
+                sleep {params.retry_delay}
             fi
-            echo "Archive downloaded, checksum verified" >> {log}
+        done
+
+        if [ "$verified" -eq 0 ]; then
+            echo "ERROR: no verified archive after {params.retries} attempts. The partial file is kept; re-run to resume." >> {log}
+            exit 1
         fi
 
         tar --use-compress-program=unzstd -xf "{params.archive}" -C {params.db_dir} >> {log} 2>&1
