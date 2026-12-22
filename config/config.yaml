@@ -210,6 +210,12 @@ qc_report_settings:
 ## Utilise customised database
 metaphlan_index: "mpa_vJan25_CHOCOPhlAnSGB_202503"   # override with your DB's basename
 
+# SingleM metapackage, pinned to a versioned Zenodo record (not the series DOI,
+# which always resolves to the newest release). Change all three together.
+singlem_metapackage: "S7.5.1.GTDB_r232.metapackage_20260805.smpkg.zb"
+singlem_zenodo_record: "24069031"
+singlem_archive_md5: "7d0443591d1b02bf6df4f8d58878d171"
+
 sylph_db_name: "gtdb-r232-c200-dbv1.syldb"
 sylph_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv1.syldb"
 sylph_tax_name: "GTDB_r232"      # or a full path to your own taxonomy table; see docs/sylph-custom-db.md

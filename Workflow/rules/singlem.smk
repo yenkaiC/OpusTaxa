@@ -1,13 +1,35 @@
-## SingleM metapackage version — update this single line when SingleM releases a new metapackage
-SINGLEM_METAPACKAGE = "S6.5.0.GTDB_r232.metapackage_20260319.smpkg.zb"
+## SingleM metapackage - pinned to a specific Zenodo record.
+##
+## `singlem data` cannot pin a version: its CLI exposes only --output-directory
+## and --verify-only, and singlem/metapackage.py:248 calls download_and_extract()
+## with the `version=` argument commented out, so it always fetches whatever is
+## newest at the series DOI (10.5281/zenodo.5739611). Pinning the versioned
+## record number is the only way to keep a dataset reproducible across reruns.
+##
+## We also extract the archive ourselves: zenodo_backpack 0.2.0 only matches
+## "'.tar.gz' in item" (zenodo_backpack/__init__.py:205), so it silently skips a
+## .tar.zst and leaves the tarball unextracted.
+##
+## To move to a newer metapackage, change all three values together: find the
+## versioned record on https://zenodo.org/records/5739611 and take its record
+## number, filename and md5.
+SINGLEM_METAPACKAGE   = config.get(
+    "singlem_metapackage", "S7.5.1.GTDB_r232.metapackage_20260805.smpkg.zb")
+SINGLEM_ZENODO_RECORD = config.get("singlem_zenodo_record", "24069031")
+SINGLEM_ARCHIVE_MD5   = config.get(
+    "singlem_archive_md5", "7d0443591d1b02bf6df4f8d58878d171")
 
 ## Download SingleM Database
 rule dl_singlem_DB:
-    params:
-        db_dir = singlemDB_dir
     output:
-        directory(singlemDB_dir + "/" + SINGLEM_METAPACKAGE)
-    conda: 
+        metapackage = directory(singlemDB_dir + "/" + SINGLEM_METAPACKAGE)
+    params:
+        db_dir  = singlemDB_dir,
+        archive = singlemDB_dir + "/" + SINGLEM_METAPACKAGE + ".tar.zst",
+        url     = ("https://zenodo.org/records/" + SINGLEM_ZENODO_RECORD
+                   + "/files/" + SINGLEM_METAPACKAGE + ".tar.zst?download=1"),
+        md5     = SINGLEM_ARCHIVE_MD5
+    conda:
         workflow.basedir + '/Workflow/envs/singlem.yaml'
     container:
         get_container("singlem")
@@ -19,7 +41,51 @@ rule dl_singlem_DB:
     log:
         log_dir + "/singlem/databaseDL.log"
     shell:
-       "singlem data --output-directory {params.db_dir} 2> {log}"
+        """
+        mkdir -p {params.db_dir}
+        mkdir -p $(dirname {log})
+
+        # Already extracted and complete?
+        if [ -f "{output.metapackage}/CONTENTS.json" ]; then
+            echo "SingleM metapackage already extracted" > {log}
+            exit 0
+        fi
+
+        # Reuse an archive already on disk only if it verifies.
+        if [ -f "{params.archive}" ]; then
+            got=$(md5sum "{params.archive}" | cut -d' ' -f1)
+            if [ "$got" = "{params.md5}" ]; then
+                echo "Archive present, checksum verified" >> {log}
+            else
+                echo "Archive present but checksum mismatch (expected {params.md5}, got $got); re-downloading" >> {log}
+                rm -f "{params.archive}"
+            fi
+        fi
+
+        if [ ! -f "{params.archive}" ]; then
+            wget -O "{params.archive}" "{params.url}" 2>> {log}
+            got=$(md5sum "{params.archive}" | cut -d' ' -f1)
+            if [ "$got" != "{params.md5}" ]; then
+                echo "ERROR: checksum mismatch after download: expected {params.md5}, got $got" >> {log}
+                rm -f "{params.archive}"
+                exit 1
+            fi
+            echo "Archive downloaded, checksum verified" >> {log}
+        fi
+
+        tar --use-compress-program=unzstd -xf "{params.archive}" -C {params.db_dir} >> {log} 2>&1
+
+        if [ ! -f "{output.metapackage}/CONTENTS.json" ]; then
+            echo "ERROR: {output.metapackage}/CONTENTS.json missing after extraction" >> {log}
+            ls -la {params.db_dir} >> {log} 2>&1 || true
+            exit 1
+        fi
+
+        # Leftover from a previous zenodo_backpack attempt, and the archive we
+        # no longer need now that extraction is verified.
+        rm -f "{params.db_dir}/md5sums.txt" "{params.archive}"
+        echo "Metapackage extracted and verified" >> {log}
+        """
 
 ## Run SingleM
 # Outputs profile and OTU table
