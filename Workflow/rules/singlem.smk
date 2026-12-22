@@ -51,19 +51,26 @@ rule dl_singlem_DB:
             exit 0
         fi
 
-        # Reuse an archive already on disk only if it verifies.
+        # Reuse an archive already on disk if it verifies; resume it if not.
         if [ -f "{params.archive}" ]; then
             got=$(md5sum "{params.archive}" | cut -d' ' -f1)
             if [ "$got" = "{params.md5}" ]; then
                 echo "Archive present, checksum verified" >> {log}
             else
-                echo "Archive present but checksum mismatch (expected {params.md5}, got $got); re-downloading" >> {log}
-                rm -f "{params.archive}"
+                echo "Archive present but incomplete (expected {params.md5}, got $got); resuming" >> {log}
+                # A complete-but-corrupt file makes the server answer 416, which
+                # -f turns into a non-zero exit; the checksum below is the real test.
+                curl -fL -C - -o "{params.archive}" "{params.url}" 2>> {log} || true
+                got=$(md5sum "{params.archive}" | cut -d' ' -f1)
+                if [ "$got" != "{params.md5}" ]; then
+                    echo "Resume did not yield a valid archive; discarding it" >> {log}
+                    rm -f "{params.archive}"
+                fi
             fi
         fi
 
         if [ ! -f "{params.archive}" ]; then
-            wget -O "{params.archive}" "{params.url}" 2>> {log}
+            curl -fL -o "{params.archive}" "{params.url}" 2>> {log}
             got=$(md5sum "{params.archive}" | cut -d' ' -f1)
             if [ "$got" != "{params.md5}" ]; then
                 echo "ERROR: checksum mismatch after download: expected {params.md5}, got $got" >> {log}
