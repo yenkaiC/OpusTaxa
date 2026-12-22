@@ -22,7 +22,13 @@ def humann_search_args():
     bypass = str(get_param("humann", "bypass_nucleotide_search", False)).lower()
     if bypass in ("true", "1", "yes"):
         return "--bypass-nucleotide-search"
-    return "--nucleotide-database " + humannDB_dir + "/chocophlan"
+    # --bypass-prescreen: rule metaphlan already produced the profile we pass as
+    # --taxonomic-profile, so HUMAnN must not run metaphlan itself. Without this,
+    # humann.py:754 requires the metaphlan executable, which the HUMAnN container
+    # does not contain. The profile is still used (humann.py:969) and the
+    # nucleotide search still runs, so stratified output is unaffected.
+    return ("--bypass-prescreen --nucleotide-database "
+            + humannDB_dir + "/chocophlan")
 
 rule dl_humann_chocophlan:
     output:
