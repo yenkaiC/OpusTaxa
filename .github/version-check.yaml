@@ -1,0 +1,11 @@
+# Settings for the weekly tool version check (.github/workflows/check-versions.yml).
+
+# Pinned packages that are not reported, because a newer version is not an
+# upgrade you would make for its own sake.
+ignore:
+  - python
+  - pip
+  - r-base
+  - pandas
+  - numpy
+  - matplotlib-base
