@@ -215,10 +215,14 @@ qc_report_settings:
 metaphlan_index: "mpa_vJan25_CHOCOPhlAnSGB_202503"   # override with your DB's basename
 
 # SingleM metapackage, pinned to a versioned Zenodo record (not the series DOI,
-# which always resolves to the newest release). Change all three together.
-singlem_metapackage: "S7.5.1.GTDB_r232.metapackage_20260805.smpkg.zb"
-singlem_zenodo_record: "24069031"
-singlem_archive_md5: "7d0443591d1b02bf6df4f8d58878d171"
+# which always resolves to the newest release). Change all four together.
+# Must be a format SingleM 0.21.4 can read: 6.x or older. The 7.x metapackages
+# (e.g. S7.5.1, record 24069031, .tar.zst) need a SingleM release that supports
+# them, and fail with "Bad SingleM metapackage version: 7".
+singlem_metapackage: "S6.5.0.GTDB_r232.metapackage_20260319.smpkg.zb"
+singlem_zenodo_record: "20150069"
+singlem_archive_ext: ".tar.gz"
+singlem_archive_md5: "580f9ae9ae6a0972f15665c7397c6369"
 
 sylph_db_name: "gtdb-r232-c200-dbv1.syldb"
 sylph_db_url: "https://box.ywyu.net/sylph-stuff/gtdb-r232-c200-dbv1.syldb"

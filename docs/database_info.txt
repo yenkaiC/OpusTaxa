@@ -90,7 +90,9 @@ Used by   : SingleM v0.21.4 (https://github.com/wwood/singlem)
 DB version: S6.5.0.GTDB_r232.metapackage_20260319
             (SingleM metapackage 6.5.0, built on GTDB release 232)
 Source    : Zenodo -- https://zenodo.org/records/20150069
-Command   : singlem data --output-directory <dir>
+Command   : downloaded by the dl_singlem_DB rule (pinned record; see config.yaml)
+Note      : SingleM 0.21.4 reads metapackage formats 1-6 only. The 7.x
+            metapackages (S7.x) are not usable until SingleM supports them.
 Licence   : See the Zenodo record above; built on GTDB (CC BY-SA 4.0)
 Downloaded: [fill: YYYY-MM-DD]
 

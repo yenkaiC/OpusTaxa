@@ -10,14 +10,22 @@
 ## "'.tar.gz' in item" (zenodo_backpack/__init__.py:205), so it silently skips a
 ## .tar.zst and leaves the tarball unextracted.
 ##
-## To move to a newer metapackage, change all three values together: find the
+## To move to a newer metapackage, change all four values together: find the
 ## versioned record on https://zenodo.org/records/5739611 and take its record
-## number, filename and md5.
+## number, filename, archive extension (.tar.gz or .tar.zst) and md5.
+##
+## The metapackage format must match the SingleM version in the container
+## (Workflow/containers/singlem.def). SingleM 0.21.4 reads formats 1-6 only;
+## the 7.x metapackages (S7.x) fail with "Bad SingleM metapackage version: 7"
+## until a SingleM release supports them. S6.5.0 is the same GTDB r232 data.
 SINGLEM_METAPACKAGE   = config.get(
-    "singlem_metapackage", "S7.5.1.GTDB_r232.metapackage_20260805.smpkg.zb")
-SINGLEM_ZENODO_RECORD = config.get("singlem_zenodo_record", "24069031")
+    "singlem_metapackage", "S6.5.0.GTDB_r232.metapackage_20260319.smpkg.zb")
+SINGLEM_ZENODO_RECORD = config.get("singlem_zenodo_record", "20150069")
+SINGLEM_ARCHIVE_EXT   = config.get("singlem_archive_ext", ".tar.gz")
 SINGLEM_ARCHIVE_MD5   = config.get(
-    "singlem_archive_md5", "7d0443591d1b02bf6df4f8d58878d171")
+    "singlem_archive_md5", "580f9ae9ae6a0972f15665c7397c6369")
+if SINGLEM_ARCHIVE_EXT not in (".tar.gz", ".tar.zst"):
+    raise ValueError(f"singlem_archive_ext: '{SINGLEM_ARCHIVE_EXT}' must be .tar.gz or .tar.zst")
 
 ## The extracted metapackage, and the marker that says it is complete.
 ## Rules depend on the marker, not the directory: Snakemake deletes a
@@ -39,9 +47,10 @@ rule dl_singlem_DB:
         db_dir      = singlemDB_dir,
         name        = SINGLEM_METAPACKAGE,
         metapackage = SINGLEM_METAPACKAGE_DIR,
-        archive     = SINGLEM_METAPACKAGE_DIR + ".tar.zst",
+        archive     = SINGLEM_METAPACKAGE_DIR + SINGLEM_ARCHIVE_EXT,
         url         = ("https://zenodo.org/records/" + SINGLEM_ZENODO_RECORD
-                       + "/files/" + SINGLEM_METAPACKAGE + ".tar.zst?download=1"),
+                       + "/files/" + SINGLEM_METAPACKAGE + SINGLEM_ARCHIVE_EXT + "?download=1"),
+        unpack      = "gzip -dc" if SINGLEM_ARCHIVE_EXT == ".tar.gz" else "unzstd",
         md5         = SINGLEM_ARCHIVE_MD5,
         fetch       = workflow.basedir + "/Workflow/scripts/fetch_archive.sh",
         connections = get_param("singlem", "download_connections", 4),
@@ -79,7 +88,7 @@ rule dl_singlem_DB:
         rm -rf "$staging"
         mkdir -p "$staging"
         echo "Extracting {params.archive}" >> {log}
-        tar --use-compress-program=unzstd -xf "{params.archive}" -C "$staging" >> {log} 2>&1
+        tar --use-compress-program="{params.unpack}" -xf "{params.archive}" -C "$staging" >> {log} 2>&1
 
         if [ ! -f "$staging/{params.name}/CONTENTS.json" ]; then
             echo "ERROR: archive has no {params.name}/CONTENTS.json; it contains:" >> {log}
