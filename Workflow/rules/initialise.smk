@@ -307,10 +307,27 @@ def get_threads(tool_name, mem_key=None):
 
 # Read SRA IDs if download_sra is enabled
 import os
+import re
+import sys
 SRA_IDS = []
 if download_sra and os.path.exists("sra_id.txt"):
     with open("sra_id.txt", "r") as f:
         SRA_IDS = [line.strip() for line in f if line.strip()]
+
+# ── SRA accession format check ───────────────────────────────────────────────
+# Accessions are pasted into shell commands (fasterq-dump) and into the ENA
+# lookup URL, so anything that is not a plain run accession stops the run here,
+# before any command is built from it.
+# ──────────────────────────────────────────────────────────────────────────────
+_SRA_ID_RE = re.compile(r"^[DES]RR[0-9]+$")
+_bad_sra = [(n, a) for n, a in enumerate(SRA_IDS, 1) if not _SRA_ID_RE.match(a)]
+if _bad_sra:
+    sys.exit(
+        "ERROR: sra_id.txt contains entries that are not SRA/ENA/DDBJ run accessions.\n"
+        "Each line must be one accession such as SRR15852922, ERR1234567 or DRR012345\n"
+        "(upper case, no spaces or other characters):\n"
+        + "\n".join(f"  line {n}: {a!r}" for n, a in _bad_sra)
+    )
 
 # ── SRA accession validation ─────────────────────────────────────────────────
 # Accessions are checked against the ENA portal API before the workflow is built,
@@ -548,6 +565,26 @@ if download_sra and SRA_IDS:
             _detected[sra_id] = (r1, r2, True)
 
 SAMPLES = sorted(set(list(_detected.keys()) + list(ASSEMBLIES.keys())))
+
+# ── Sample name check ────────────────────────────────────────────────────────
+# Sample names come from file names and end up unquoted in shell commands and
+# output paths. Letters, digits, ".", "_" and "-" are safe everywhere; anything
+# else (spaces, brackets, quotes, ";", "$", "&", ...) stops the run here.
+# ──────────────────────────────────────────────────────────────────────────────
+_SAMPLE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_bad_samples = [s for s in SAMPLES if not _SAMPLE_RE.match(s)]
+if _bad_samples:
+    def _source(sample):
+        if sample in _detected:
+            return _detected[sample][0]
+        entry = ASSEMBLIES.get(sample, {})
+        return entry.get("contigs") or "?"
+    sys.exit(
+        "ERROR: these sample names contain characters OpusTaxa cannot use safely.\n"
+        "Rename the files so the sample name has only letters, digits, '.', '_' and '-'\n"
+        "and starts with a letter or digit:\n"
+        + "\n".join(f"  {s!r}  (from {_source(s)})" for s in _bad_samples)
+    )
 #SAMPLES = sorted(set(list(_detected.keys()) + SRA_IDS))
 
 # Samples that need symlinks vs those already in standard naming
