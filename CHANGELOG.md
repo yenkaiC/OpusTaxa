@@ -4,6 +4,26 @@ All notable changes to OpusTaxa are recorded here. Full release notes are on the
 
 Each run also writes `Data/opustaxa_versions.txt`, which records the exact OpusTaxa, tool and database versions used.
 
+## [0.7.1] - 2026-12-28
+
+### Fixed
+- **HUMAnN** with `bypass_nucleotide_search: false` failed because HUMAnN tried to run MetaPhlAn, which its container does not include. It now gets `--bypass-prescreen` and uses the profile from the `metaphlan` rule; stratified output is unaffected.
+- **SingleM database download** is now resumable, runs over parallel connections (`params.singlem.download_connections`, default 4) and is md5-checked before use (`Workflow/scripts/fetch_archive.sh`). The metapackage is pinned to a versioned Zenodo record (`singlem_metapackage`, `singlem_zenodo_record`, `singlem_archive_ext`, `singlem_archive_md5`) instead of whatever is newest, and a completion marker stops reruns from deleting and re-downloading it.
+- **Sylph databases** download from the maintainers' current host (`box.ywyu.net`), falling back to their Google Cloud mirror (`sylph_mirror_base`). Downloads go to a `.part` file and are renamed only on success.
+
+### Changed
+- **SingleM** stays on metapackage S6.5.0 (GTDB r232); the S7.x metapackages need a newer SingleM. SingleM container updated to `0.0.8`.
+- **Bracken** pinned to 3.1 in the Kraken2 container, matching the conda environment.
+- **HUMAnN** defaults to translated search only (`bypass_nucleotide_search: true`) while the focus is on stability. A future release will switch the default back to `false` for species-stratified output.
+
+### Added
+- **Documentation website**, built from `docs/` with Zensical and published to GitHub Pages (`zensical.toml`, `.github/workflows/docs.yml`).
+- **Weekly tool-version check** (`.github/workflows/check-versions.yml`), which opens a `tool-update` issue when a pinned tool has a newer release.
+- **Daily database status check** at [opustaxa-status](https://github.com/yenkaiC/opustaxa-status).
+
+### Upgrade notes
+- Existing results and databases are kept. A SingleM metapackage already extracted is recognised and not downloaded again.
+
 ## [0.7.0] - 2026-12-11
 
 Includes everything listed under 0.6.1 below.

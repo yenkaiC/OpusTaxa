@@ -183,7 +183,7 @@ params:
 
   humann:
     memory_use: "minimum"      # "maximum" can run out of memory on deep samples
-    bypass_nucleotide_search: false   # true = translated search only (no species stratification)
+    bypass_nucleotide_search: true   # true = translated search only (no species stratification)
 
   antismash:
     taxon: "bacteria"          # bacteria or fungi
