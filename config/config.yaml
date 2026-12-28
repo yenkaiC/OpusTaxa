@@ -221,10 +221,11 @@ singlem_zenodo_record: "24069031"
 singlem_archive_md5: "7d0443591d1b02bf6df4f8d58878d171"
 
 sylph_db_name: "gtdb-r232-c200-dbv1.syldb"
-sylph_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv1.syldb"
+sylph_db_url: "https://box.ywyu.net/sylph-stuff/gtdb-r232-c200-dbv1.syldb"
 sylph_tax_name: "GTDB_r232"      # or a full path to your own taxonomy table; see docs/sylph-custom-db.md
 sylph_viral_db_name: "uhgv_c100_dbv1.syldb"
-sylph_viral_db_url: "http://faust.compbio.cs.cmu.edu/sylph-stuff/uhgv_c100_dbv1.syldb"
+sylph_viral_db_url: "https://box.ywyu.net/sylph-stuff/uhgv_c100_dbv1.syldb"
+sylph_mirror_base: "https://storage.googleapis.com/sylph-stuff/"   # fallback if box.ywyu.net is down
 sylph_viral_c: 100
 sylph_viral_tax_name: "UHGV_default"
 # Strain-level sylph (StrainSpy): GTDB r220 dereplicated at 99% ANI.

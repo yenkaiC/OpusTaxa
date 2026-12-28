@@ -9,7 +9,18 @@ run_sylph = str(config.get("sylph", False)).lower() not in ("false", "0", "no")
 # Database filename (GTDB-R220, c200). Override in config if using another db.
 SYLPH_DB_NAME = config.get("sylph_db_name", "gtdb-r232-c200-dbv1.syldb")
 SYLPH_DB_URL  = config.get("sylph_db_url",
-                           "http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv1.syldb")
+                           "https://box.ywyu.net/sylph-stuff/gtdb-r232-c200-dbv1.syldb")
+# The sylph maintainers mirror every pre-built database on Google Cloud. It costs
+# them more, so it is only tried when the primary host fails.
+SYLPH_MIRROR_BASE = config.get("sylph_mirror_base", "https://storage.googleapis.com/sylph-stuff/")
+
+
+def sylph_urls(url, name):
+    """Primary URL, plus the Google Cloud mirror for official sylph-stuff databases."""
+    urls = [url]
+    if "/sylph-stuff/" in url and SYLPH_MIRROR_BASE:
+        urls.append(SYLPH_MIRROR_BASE.rstrip("/") + "/" + name)
+    return " ".join(urls)
 # sylph-tax metadata name for taxonomic integration (matches the db above)
 SYLPH_TAX_NAME = config.get("sylph_tax_name", "GTDB_r232")
 
@@ -24,7 +35,7 @@ rule dl_sylph_DB:
         get_container("sylph")
     params:
         db_dir = sylphDB_dir,
-        url = SYLPH_DB_URL
+        urls = sylph_urls(SYLPH_DB_URL, SYLPH_DB_NAME)
     resources:
         mem_mb = get_mem("dl_sylph_DB"),
         runtime = 880,
@@ -36,11 +47,25 @@ rule dl_sylph_DB:
         """
         mkdir -p {params.db_dir}
         mkdir -p $(dirname {log})
-        if [ ! -f "{output.db}" ]; then
-            wget -O {output.db} {params.url} 2> {log}
-        else
+        # -s, not -f: an empty file left by an interrupted download must not count
+        if [ -s "{output.db}" ]; then
             echo "Sylph database already exists, skipping download" > {log}
+            exit 0
         fi
+        : > {log}
+        for url in {params.urls}; do
+            echo "Downloading $url" >> {log}
+            # Download to .part and rename only on success, so a failed or
+            # killed download never leaves a file that looks complete
+            if wget --tries=3 --timeout=60 -O {output.db}.part "$url" 2>> {log}; then
+                mv {output.db}.part {output.db}
+                exit 0
+            fi
+            rm -f {output.db}.part
+            echo "Failed: $url" >> {log}
+        done
+        echo "ERROR: could not download the Sylph database from: {params.urls}" >> {log}
+        exit 1
         """
 
 
@@ -252,7 +277,7 @@ rule sylph_merge_ani:
 
 SYLPH_VIRAL_DB_NAME = config.get("sylph_viral_db_name", "uhgv_c100_dbv1.syldb")
 SYLPH_VIRAL_DB_URL  = config.get("sylph_viral_db_url",
-                                 "http://faust.compbio.cs.cmu.edu/sylph-stuff/uhgv_c100_dbv1.syldb")
+                                 "https://box.ywyu.net/sylph-stuff/uhgv_c100_dbv1.syldb")
 SYLPH_VIRAL_C       = config.get("sylph_viral_c", 100)
 SYLPH_VIRAL_TAX_NAME = config.get("sylph_viral_tax_name", "UHGV")
 
@@ -267,7 +292,7 @@ rule dl_sylph_viral_DB:
         get_container("sylph")
     params:
         db_dir = sylphDB_dir,
-        url = SYLPH_VIRAL_DB_URL
+        urls = sylph_urls(SYLPH_VIRAL_DB_URL, SYLPH_VIRAL_DB_NAME)
     resources:
         mem_mb = get_mem("dl_sylph_viral_DB"),
         runtime = 200,
@@ -279,11 +304,25 @@ rule dl_sylph_viral_DB:
         """
         mkdir -p {params.db_dir}
         mkdir -p $(dirname {log})
-        if [ ! -f "{output.db}" ]; then
-            wget -O {output.db} {params.url} 2> {log}
-        else
+        # -s, not -f: an empty file left by an interrupted download must not count
+        if [ -s "{output.db}" ]; then
             echo "Sylph viral database already exists, skipping download" > {log}
+            exit 0
         fi
+        : > {log}
+        for url in {params.urls}; do
+            echo "Downloading $url" >> {log}
+            # Download to .part and rename only on success, so a failed or
+            # killed download never leaves a file that looks complete
+            if wget --tries=3 --timeout=60 -O {output.db}.part "$url" 2>> {log}; then
+                mv {output.db}.part {output.db}
+                exit 0
+            fi
+            rm -f {output.db}.part
+            echo "Failed: $url" >> {log}
+        done
+        echo "ERROR: could not download the Sylph viral database from: {params.urls}" >> {log}
+        exit 1
         """
 
 ## Viral sketches must be at the database's -c (100), not the default 200.

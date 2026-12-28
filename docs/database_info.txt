@@ -207,10 +207,10 @@ DB version: Prokaryotic  gtdb-r232-c200-dbv1.syldb   (GTDB release 232, c=200)
             Viral        uhgv_c100_dbv1.syldb        (Unified Human Gut
                                                       Virome catalogue, c=100)
             Taxonomy     GTDB_r232 and UHGV_default metadata
-Source    : http://faust.compbio.cs.cmu.edu/sylph-stuff/gtdb-r232-c200-dbv1.syldb
-            http://faust.compbio.cs.cmu.edu/sylph-stuff/uhgv_c100_dbv1.syldb
+Source    : https://box.ywyu.net/sylph-stuff/gtdb-r232-c200-dbv1.syldb
+            https://box.ywyu.net/sylph-stuff/uhgv_c100_dbv1.syldb
             Database list: https://sylph-docs.github.io/pre%E2%80%90built-databases/
-Command   : wget -O <file> <url above>
+Command   : wget -O <file> <url above>   (mirror: https://storage.googleapis.com/sylph-stuff/<file>)
             sylph-tax download --download-to <dir>/sylph-tax
 Licence   : GTDB-derived database: CC BY-SA 4.0
             (https://gtdb.ecogenomic.org/licenses)
