@@ -23,3 +23,5 @@ logs/*
 
 # Keep this folder
 !Data/Raw_FastQ/
+# Built website (zensical build)
+site/

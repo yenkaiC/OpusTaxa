@@ -1,0 +1,90 @@
+/* OpusTaxa site theme: colours from home page design D */
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fbfbfa;
+  --md-default-fg-color: #1b1d21;
+  --md-default-fg-color--light: #575b63;
+  --md-primary-fg-color: #fbfbfa;
+  --md-primary-bg-color: #1b1d21;
+  --md-primary-bg-color--light: #575b63;
+  --md-accent-fg-color: #1f7a57;
+  --md-typeset-a-color: #1f7a57;
+  --md-code-bg-color: #efefec;
+  --ot-rule: #e2e2de;
+  --ot-muted: #575b63;
+  --ot-grey: #8a8f98; --ot-orange: #d88a12; --ot-green: #4f9a2c; --ot-blue: #2f55c0;
+  --ot-red: #c0272d; --ot-pink: #c2477f; --ot-purple: #6e35a8;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #121417;
+  --md-default-fg-color: #e6e3dc;
+  --md-default-fg-color--light: #a7aab0;
+  --md-primary-fg-color: #121417;
+  --md-primary-bg-color: #e6e3dc;
+  --md-primary-bg-color--light: #a7aab0;
+  --md-accent-fg-color: #7fd1ae;
+  --md-typeset-a-color: #7fd1ae;
+  --md-code-bg-color: #1c1f24;
+  --ot-rule: #2a2d33;
+  --ot-muted: #a7aab0;
+  --ot-grey: #9aa0aa; --ot-orange: #f5b04a; --ot-green: #8fd16a; --ot-blue: #7b9cff;
+  --ot-red: #ff7a7a; --ot-pink: #f29ac8; --ot-purple: #c09bff;
+}
+
+/* Header and tabs sit on the page colour, with a thin rule underneath */
+.md-header, .md-tabs { background-color: var(--md-default-bg-color); color: var(--md-default-fg-color); }
+.md-header { box-shadow: none; border-bottom: 1px solid var(--ot-rule); }
+.md-tabs { border-bottom: 1px solid var(--ot-rule); }
+.md-tabs__link--active, .md-tabs__item--active .md-tabs__link { color: var(--md-accent-fg-color); }
+[data-md-color-scheme="slate"] .md-header__button.md-logo img { filter: invert(0.9); }
+
+/* Logos that swap with the colour scheme */
+[data-md-color-scheme="default"] .ot-only-dark { display: none; }
+[data-md-color-scheme="slate"] .ot-only-light { display: none; }
+
+/* Home page */
+.ot-home { display: flex; flex-wrap: wrap; gap: 3rem; }
+.ot-main { flex: 999 1 32rem; min-width: 0; max-width: 46rem; }
+.ot-side { flex: 1 1 12rem; font-size: 0.75rem; padding-top: 0.5rem; }
+.ot-side p { margin: 0 0 1.2rem; }
+.ot-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; }
+.md-typeset .ot-hero h1 { margin: 0 0 0.6rem; font-size: 2.6rem; font-weight: 600; color: var(--md-default-fg-color); }
+.ot-lead { font-size: 1.05rem; line-height: 1.5; color: var(--ot-muted); margin: 0; }
+.ot-logo { width: 6.8rem; height: auto; }
+.ot-muted { color: var(--ot-muted); }
+
+/* Subway map */
+.ot-map-wrap { overflow-x: auto; }
+.ot-map { width: 100%; min-width: 46rem; max-width: 56rem; height: auto; font-size: 15px; }
+.ot-map text { fill: var(--md-default-fg-color); }
+.ot-map .b { font-weight: 600; }
+.ot-map .m { fill: var(--ot-muted); }
+.ot-map .sm { font-size: 13px; }
+.ot-map .hd { font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+.ot-map .l { stroke-width: 6; }
+.ot-map .st { stroke-width: 4; fill: var(--md-default-bg-color); }
+.ot-map .hub { stroke-width: 6; stroke: var(--md-default-fg-color); fill: var(--md-default-bg-color); }
+.ot-map .grey { stroke: var(--ot-grey); } .ot-map .orange { stroke: var(--ot-orange); }
+.ot-map .green { stroke: var(--ot-green); } .ot-map .blue { stroke: var(--ot-blue); }
+.ot-map .red { stroke: var(--ot-red); } .ot-map .pink { stroke: var(--ot-pink); }
+.ot-map .purple { stroke: var(--ot-purple); }
+.ot-map .grey-f { fill: var(--ot-grey); } .ot-map .orange-f { fill: var(--ot-orange); }
+.ot-map text.boxt { fill: #121417; font-weight: 600; }
+.ot-map .blue-t { fill: var(--ot-blue); } .ot-map .red-t { fill: var(--ot-red); }
+.ot-map .pink-t { fill: var(--ot-pink); } .ot-map .purple-t { fill: var(--ot-purple); }
+
+/* Next steps list */
+.ot-next { max-width: 46rem; border: 1px solid var(--ot-rule); border-radius: 6px; }
+.ot-next p { margin: 0; }
+.md-typeset .ot-next a, .ot-next .ot-upcoming {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem;
+  padding: 0.9rem 1rem; border-bottom: 1px solid var(--ot-rule); color: var(--md-default-fg-color);
+}
+.ot-next .ot-upcoming { border-bottom: 0; color: var(--ot-muted); }
+.md-typeset .ot-next span span, .ot-next a span { color: var(--ot-muted); flex: 1 1 auto; }
+.md-typeset .ot-next a em { font-style: normal; color: var(--md-accent-fg-color); }
+.ot-next .ot-upcoming em { font-style: normal; font-size: 0.65rem; border: 1px solid var(--ot-rule); border-radius: 999px; padding: 0 0.6rem; }
+.ot-hero > div { flex: 1 1 24rem; }
+.md-typeset .ot-next a { text-decoration: none; }
+.md-typeset .ot-next a:hover em { text-decoration: underline; }

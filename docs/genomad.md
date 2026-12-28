@@ -60,7 +60,7 @@ Samples where metaSPAdes assembled no contigs get empty tables with headers, and
 
 - **Short contigs are uncertain.** Calls on contigs under a few kb rest on very few genes. For confident sets, filter on length, score and `n_hallmarks`.
 - **It only sees what was assembled.** Low-abundance viruses and plasmids often don't assemble, so geNomad shows what is detectable, not everything present. For read-based gut virus profiling, see `sylph_viral` in [Taxonomic Classification](taxonomic-classification.md).
-- **Licence.** geNomad's licence covers academic, research and non-commercial use only. See [LICENSE](../LICENSE).
+- **Licence.** geNomad's licence covers academic, research and non-commercial use only. See [LICENSE](https://github.com/yenkaiC/OpusTaxa/blob/main/LICENSE).
 
 ## Learn more
 
